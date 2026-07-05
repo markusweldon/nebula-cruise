@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 
 const SIZE = 1024;
-const OUT = path.join(__dirname, "..", "images");
+const OUT = path.join(__dirname, "..", "public", "images");
 
 // ── seeded value noise ────────────────────────────────────────────────────
 function makeHash(seed) {

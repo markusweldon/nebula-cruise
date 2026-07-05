@@ -1,0 +1,110 @@
+/* The 3D hyperspace tunnel — ported unchanged from v1. Two wraps of five
+   walls, offset by half a cycle so the fades tile seamlessly; speed is driven
+   at runtime via WAAPI playbackRate (see src/engine/tunnel.ts). */
+:root {
+  --duration: 30s;
+  --wall-texture: url(/images/galaxy-1.jpg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration: 120s;
+  }
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  transition: opacity 0.22s ease;
+}
+
+/* Soft handoff while the galaxy picker is open: fade the whole stage out
+   first (.dimmed), then free the heavy layers (.freed) once it's invisible —
+   textures dropped + animations paused, which is what stops the NASA gallery
+   from pushing a phone's renderer past its memory budget. Pausing (never
+   display:none) keeps every animation's playbackRate, so closing the picker
+   resumes at the same warp speed with no snap. */
+.stage.dimmed {
+  opacity: 0;
+}
+
+.stage.freed .wrap,
+.stage.freed .wall,
+.stage:not(.engaged) .wrap,
+.stage:not(.engaged) .wall,
+.stage.paused .wrap,
+.stage.paused .wall {
+  animation-play-state: paused;
+}
+
+.stage.freed .wall {
+  background-image: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    transition: none;
+  }
+}
+
+.scene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  perspective: 5px;
+  perspective-origin: 50% 50%;
+}
+
+.wrap {
+  position: absolute;
+  width: 1000px;
+  height: 1000px;
+  left: -500px;
+  top: -500px;
+  transform-style: preserve-3d;
+  animation: move var(--duration) infinite linear;
+}
+
+.wall {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  opacity: 0;
+  background: var(--wall-texture) center / cover;
+  animation: fade var(--duration) infinite linear;
+}
+
+/* Offset the second tunnel by exactly half a cycle so the fades tile seamlessly */
+.wrap:nth-child(2),
+.wrap:nth-child(2) .wall {
+  animation-delay: calc(var(--duration) / -2);
+}
+
+.wall-right  { transform: rotateY(90deg) translateZ(500px); }
+.wall-left   { transform: rotateY(-90deg) translateZ(500px); }
+.wall-top    { transform: rotateX(90deg) translateZ(500px); }
+.wall-bottom { transform: rotateX(-90deg) translateZ(500px); }
+.wall-back   { transform: rotateX(180deg) translateZ(500px); }
+
+@keyframes move {
+  0%   { transform: translateZ(-500px) rotate(0deg); }
+  100% { transform: translateZ(500px) rotate(0deg); }
+}
+
+@keyframes fade {
+  0%   { opacity: 0; }
+  25%  { opacity: 1; }
+  75%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+#stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
