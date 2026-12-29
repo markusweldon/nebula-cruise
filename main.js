@@ -24,6 +24,9 @@ const scene = new T.Scene(),
 ship.add(model);
 const ground = surface();
 scene.add(ground.mesh);
+let steeringInput = 0,
+  pitchInput = 0,
+  lift = 0;
 let descent = 0,
   target = 0,
   altitude = 0;
@@ -37,11 +40,8 @@ rim.position.set(-5, 1, 3);
 scene.add(rim);
 scene.add(skybox, ship, light, new T.HemisphereLight(0xddecff, 0x4765ad, 1.52));
 const ctx = $("hud").getContext("2d");
-let dirty = true,
-  w,
-  h;
+let w, h;
 function resize() {
-  dirty = true;
   w = innerWidth;
   h = innerHeight;
   camera.aspect = w / h;
@@ -55,9 +55,7 @@ function resize() {
 }
 resize();
 window.onresize = resize;
-T.DefaultLoadingManager.onLoad = () => {
-  dirty = true;
-};
+
 const V = T.Vector3,
   random = (range) => range * (Math.random() - 0.5);
 function mesh(geometry, color, unlit = false) {
@@ -188,6 +186,7 @@ function enterSector() {
   sparks = [];
   pos.set(0, 0, 0);
   rot.identity();
+  steeringInput = pitchInput = lift = 0;
   timer = 3;
   descent = sector ? 1 : 0;
   rocks.visible = dust.visible = !sector;
@@ -225,7 +224,7 @@ function enterSector() {
 }
 function change(next) {
   state = next;
-  dirty = true;
+
   document.body.className = state;
   keys.clear();
   touchKeys.clear();
@@ -239,14 +238,14 @@ function change(next) {
         : "Paused";
   $("intro").textContent =
     state === "menu"
-      ? "Orbital flight simulator"
+      ? ""
       : names[sector] + " / " + kills + (kills === 1 ? " kill" : " kills");
   $("launch").querySelector("span").textContent =
     state === "paused"
       ? "Resume flight"
       : state === "over"
         ? "Retry flight"
-        : "Launch flight";
+        : "Launch";
   $("home").style.display = ["over", "paused"].includes(state)
     ? "flex"
     : "none";
@@ -398,6 +397,20 @@ function shoot(origin, dir, hostile) {
 }
 const held = (k) => Number(keys.has(k)),
   clamp = T.MathUtils.clamp;
+function clearance(p, dir, velocity) {
+  // Look ahead of the nose so cliffs cause a gradual climb, not a camera teleport.
+  let minimum = altitudeAt(p) + 24;
+  for (let i = 1; i <= 18; i++) {
+    const distance = i * Math.max(4, velocity * 0.045);
+    minimum = Math.max(
+      minimum,
+      ground.height(sector, p.x + dir.x * distance, p.z + dir.z * distance) +
+        26 -
+        distance * 0.21,
+    );
+  }
+  return minimum;
+}
 function update(dt) {
   if (warp) {
     const prev = warp;
@@ -414,14 +427,19 @@ function update(dt) {
     if (!ground.ready(sector)) return;
     descent = Math.max(0, descent - dt / 6);
     const steering = held("ArrowRight") - held("ArrowLeft") || aim.x;
-    pos.x += steering * dt * 110;
+    steeringInput = T.MathUtils.damp(steeringInput, steering, 6, dt);
+    pos.x += steeringInput * dt * 110;
     pos.z = -1650 * (1 - descent);
-    altitude = 105 + 2995 * descent ** 2;
-    pos.y = altitudeAt(pos) + altitude;
+    // The approach follows a smooth arc, independent of fine terrain detail.
+    const approach = 148 + 2952 * descent ** 2;
+    const ahead = clearance(pos, new V(0, 0, -1), 275);
+    lift = T.MathUtils.damp(lift, Math.max(0, ahead - approach), 7, dt);
+    pos.y = Math.max(altitudeAt(pos) + 25, approach + lift);
+    altitude = pos.y - altitudeAt(pos);
     rot.setFromEuler(
       new T.Euler(-0.9 * Math.sin(descent * Math.PI * 0.76), 0, 0),
     );
-    model.rotation.z = -steering * 0.54;
+    model.rotation.z = -steeringInput * 0.54;
     audio.setSpeed(27);
     if (!descent) {
       for (const e of enemies) e.position.add(pos);
@@ -434,8 +452,22 @@ function update(dt) {
   timer -= dt;
   cool -= dt;
   damage -= dt;
-  const x = held("ArrowRight") - held("ArrowLeft") || aim.x,
-    y = held("ArrowDown") - held("ArrowUp") || aim.y;
+  const axis = (v) => (Math.sign(v) * Math.max(0, Math.abs(v) - 0.055)) / 0.945;
+  steeringInput = T.MathUtils.damp(
+    steeringInput,
+    held("ArrowRight") - held("ArrowLeft") || axis(aim.x),
+    10,
+    dt,
+  );
+  pitchInput = T.MathUtils.damp(
+    pitchInput,
+    held("ArrowDown") - held("ArrowUp") || axis(aim.y),
+    10,
+    dt,
+  );
+  const x = steeringInput,
+    y = pitchInput;
+
   rot
     .multiply(
       new T.Quaternion().setFromEuler(
@@ -458,18 +490,28 @@ function update(dt) {
   pos.addScaledVector(forward(), speed * dt);
   if (sector) {
     const floor = altitudeAt(pos);
-    pos.y = clamp(pos.y, floor + 13, 2350);
+    const travel = forward();
+    const safe = clearance(pos, travel, speed);
+    pos.y = clamp(
+      T.MathUtils.damp(pos.y, Math.max(pos.y, safe), 9, dt),
+      floor + 15,
+      2350,
+    );
     altitude = pos.y - floor;
-    if (
-      (altitude < 18 && forward().y < 0) ||
-      (pos.y >= 2350 && forward().y > 0)
-    ) {
+    const limit = travel.y < 0 ? altitude : 2350 - pos.y;
+    if (limit < 64) {
+      // Ease the nose level near the ground or ceiling without snapping pitch.
+      const level = travel.clone().setY(0);
+      if (level.lengthSq() < 0.0001)
+        level.set(0, 1, 0).applyQuaternion(rot).setY(0);
+      const correction = new T.Quaternion().setFromUnitVectors(
+        travel,
+        level.normalize(),
+      );
       rot.premultiply(
-        new T.Quaternion().setFromUnitVectors(
-          forward(),
-          forward()
-            .setY(pos.y >= 2350 ? -0.06 : 0.06)
-            .normalize(),
+        new T.Quaternion().slerp(
+          correction,
+          1 - Math.exp(-9 * dt * (1 - limit / 64)),
         ),
       );
     }
@@ -676,25 +718,13 @@ function frame(now) {
   ctx.clearRect(0, 0, w, h);
   const menu = state === "menu",
     mobile = w <= h;
-  field.visible = !menu;
-  ship.visible = menu || !cockpit;
-  skybox.material.uniforms.offset.value = menu
-    ? mobile
-      ? 0.24
-      : -0.09
-    : -0.45;
   if (menu) {
-    camera.position.set(0, 0, 0);
-    camera.quaternion.identity();
-    model.rotation.z = 0;
-    ship.rotation.set(0.29, -0.98, -0.38, "YXZ");
-    const z = mobile ? (14 * h) / w : Math.max(14, (27 * h) / w);
-    ship.position.set(
-      mobile ? 0 : (z * 0.215 * w) / h,
-      mobile ? z * 0.165 : 0.1,
-      -z,
-    );
-  } else {
+    requestAnimationFrame(frame);
+    return;
+  }
+  ship.visible = !cockpit;
+  skybox.material.uniforms.offset.value = -0.45;
+  {
     if (state === "playing") update(dt);
     const z = cockpit ? 0 : mobile ? (28 * h) / w : 32;
     camera.position
@@ -721,18 +751,12 @@ function frame(now) {
   uniforms.transit.value = tunnel;
   uniforms.clock.value = jumpTime - warp;
   uniforms.descent.value = descent;
-  uniforms.sector.value = menu ? 0 : sector;
-  field.visible = !menu && !descent && tunnel < 0.2;
-  ground.update(
-    !menu && descent < 0.87 && tunnel < 0.2 ? sector : 0,
-    camera,
-    pos,
-  );
+  uniforms.sector.value = sector;
+  field.visible = !descent && tunnel < 0.2;
+  ground.update(descent < 0.87 && tunnel < 0.2 ? sector : 0, camera, pos);
   if (tunnel > 0) rim.intensity = 2.4 + tunnel * 8;
   else rim.intensity = 2.4;
-  camera.fov = menu
-    ? 55
-    : 55 + 12 * Math.max(0, (speed - 120) / 145) + 26 * tunnel;
+  camera.fov = 55 + 12 * Math.max(0, (speed - 120) / 145) + 26 * tunnel;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   if (state === "playing") {
@@ -775,8 +799,7 @@ function frame(now) {
     }
     hud();
   }
-  if (!menu || dirty) renderer.render(scene, camera);
-  dirty = false;
+  renderer.render(scene, camera);
 
   requestAnimationFrame(frame);
 }

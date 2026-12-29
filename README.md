@@ -30,9 +30,9 @@ An arcade space fighter for the browser. Slip past a carrier in orbit, plunge th
 | [![Sunset over the dunes of Ember Reach](images/desert.jpg)](images/desert.jpg) | [![A moon rises over the glacier on Vega Drift](images/glacier.jpg)](images/glacier.jpg) |
 | Follow the dunes between sandstone shelves under twin suns. | Bank between snow-covered ridges and use the valley floor as your flight path. |
 
-**Atmospheric entry** &nbsp; Steer left and right during the six-second approach. The autopilot manages pitch and speed until the intercept prompt appears. AGL shows your height above the local terrain in meters. Ground clearance assistance keeps you airborne. The landscapes repeat beyond the local flight area. Landing and seamless orbital ascent are outside this build.
+**Atmospheric entry** &nbsp; Steer left and right during the six-second approach. The autopilot follows a smooth descent and looks ahead for ridges until the intercept prompt appears. AGL shows your height above the local terrain in meters. Ground clearance assistance keeps you airborne. The landscapes repeat beyond the local flight area. Landing and seamless orbital ascent are outside this build.
 
-**First intercept** &nbsp; In orbit, select **Launch flight** and hold **Space** or **Fire**. A drone starts directly ahead. Keep the red diamond near the center ring for aim assist. When the target breaks apart, follow the red arrows to find the next one.
+**First intercept** &nbsp; In orbit, select **Launch** and hold **Space** or **Fire**. A drone starts directly ahead. Keep the red diamond near the center ring for aim assist. When the target breaks apart, follow the red arrows to find the next one.
 
 | Chase camera | Cockpit |
 | :--- | :--- |
@@ -89,12 +89,15 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 | Simulation | [main.js](main.js) | Quaternion steering, throttle, drone pursuit, collision checks and weapon targeting |
 | Airframe | [fighter.js](fighter.js) | Merged Three.js geometry, panel detailing and additive engine glow |
 | Hulls | [carrier.js](carrier.js) · [hull.js](hull.js) | Merged carrier sections and running lights, with procedural plating shared across both ships |
-| Terrain | [surface.js](surface.js) · [terrain.py](tools/terrain.py) | GPU displacement and flight clearance sample the same elevation data. Python builds the elevation, slope and lighting maps offline with NumPy, SciPy and Pillow. |
+| Terrain | [surface.js](surface.js) · [terrain.py](tools/terrain.py) | Fixed terrain tiles keep ridges anchored as the camera moves. GPU displacement and predictive flight clearance sample the same elevation data. Python builds the elevation, slope and lighting maps offline with NumPy, SciPy and Pillow. |
 | Cockpit | [cockpit.js](cockpit.js) | A banking canvas overlay with live gauges and ship-relative radar |
 | Orbit | [sky.js](sky.js) | A fragment shader draws the atmosphere, terrain, clouds and sun along each camera ray, plus the jump tunnel and planetary skies |
 | Audio | [audio.js](audio.js) | Web Audio oscillators and filtered noise respond to speed, shots and jumps |
 
 ### Keep this guide in sync
+
+- Run `node --test tools/check-flight.js` to check terrain stability across tile boundaries and validate the social card.
+- After changing the title art, run `python tools/card.py` against the local preview to regenerate the [1200 × 630 share image](public/nebula-cruise-horizon.jpg) before refreshing the captures.
 
 - Run `npm run docs:sync` to regenerate the route and keyboard table from the game. Edit the surrounding prose when mechanics change.
 - Run `npm run docs:check` to detect stale controls, route data or visual captures. The production build reports drift as a warning.
@@ -103,6 +106,6 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 
 ### Credits
 
-Built by [Markus Weldon](https://github.com/markusweldon). The galaxy backdrop and engine audio grew out of the original Nebula Cruise starfield. Earth [surface](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) and [cloud](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) maps come from the Three.js examples. Orbitron and Space Grotesk are bundled through Fontsource.
+Built by [Markus Weldon](https://github.com/markusweldon). The launch artwork and rock texture were generated for this project. The galaxy backdrop and engine audio grew out of the original Nebula Cruise starfield. Earth [surface](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) and [cloud](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) maps come from the Three.js examples. Orbitron and Space Grotesk are bundled through Fontsource.
 
 [MIT license](LICENSE) &nbsp; · &nbsp; [Back to launch ↑](#nebula-cruise)

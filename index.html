@@ -6,20 +6,52 @@
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no"
     />
-    <link rel="icon" href="data:," />
-    <title>Nebula Cruise — Orbital Flight Simulator</title>
+    <title>Nebula Cruise</title>
+    <link rel="icon" href="/insignia.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://nebula-cruise.vercel.app/" />
+    <link rel="preload" as="image" href="/horizon.webp" />
+    <meta name="theme-color" content="#080910" />
+    <meta
+      name="description"
+      content="Pilot a starfighter through an asteroid fleet, twin-sun deserts and frozen valleys. Play free in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nebula Cruise" />
+    <meta property="og:title" content="Nebula Cruise" />
+    <meta property="og:url" content="https://nebula-cruise.vercel.app/" />
+    <meta
+      property="og:description"
+      content="Fly through fire and ice. Chase drones across three worlds in a browser starfighter."
+    />
+    <meta
+      property="og:image"
+      content="https://nebula-cruise.vercel.app/nebula-cruise-horizon.jpg"
+    />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Nebula Cruise — a weathered interceptor banks over a desert planet at sunset."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Nebula Cruise" />
+    <meta
+      name="twitter:description"
+      content="Climb into the cockpit and hunt drones across three worlds. Play in your browser."
+    />
+    <meta
+      name="twitter:image"
+      content="https://nebula-cruise.vercel.app/nebula-cruise-horizon.jpg"
+    />
   </head>
-  <body>
+  <body class="menu">
+    <div id="poster"></div>
     <canvas id="space"></canvas>
     <div id="shade"></div>
     <canvas id="hud"></canvas>
     <header>
-      <svg width="68" height="42" viewBox="0 0 80 44" fill="currentColor">
-        <path
-          d="M0 4h27l13 21L53 4h27l-7 8H58L40 41 22 12H7zm11 12h9l10 16zm58 0h-9L50 32z"
-        />
-        <path fill="#ff7238" d="M33 4h14l-7 12z" />
-      </svg>
+      <img class="crest" alt="" src="/insignia.svg" />
       <nav>
         <button
           id="camera"
@@ -50,18 +82,22 @@
     </header>
     <button id="route">Jump · Ember Reach</button>
     <main>
-      <div class="label" id="intro">Orbital flight simulator</div>
-      <h1 id="title">Nebula<br />Cruise</h1>
-      <select aria-label="Launch destination" id="destination">
-        <option value="0">Aster Prime · Orbit</option>
-        <option value="1">Ember Reach · Desert</option>
-        <option value="2">Vega Drift · Ice</option>
-      </select>
+      <div class="label" id="intro"></div>
+      <img id="brand" src="/nebula.svg" alt="Nebula Cruise" />
+      <h1 id="title"></h1>
+      <div class="launchpad">
+        <label for="destination">Launch point</label>
+        <select aria-label="Launch destination" id="destination">
+          <option value="0">Aster Prime · Orbit</option>
+          <option value="1">Ember Reach · Desert</option>
+          <option value="2">Vega Drift · Ice</option>
+        </select>
+      </div>
       <div class="actions">
         <button id="launch">
           <svg viewBox="0 0 24 24">
             <path fill="currentColor" stroke="none" d="M5 3v18l16-9z" /></svg
-          ><span>Launch flight</span>
+          ><span>Launch</span>
         </button>
         <button id="help">
           <svg>
@@ -75,7 +111,7 @@
       <button id="home">Return to hangar</button>
     </main>
     <footer>
-      <span><i></i>Systems online</span
+      <span>NC &nbsp; / &nbsp; 07</span
       ><span
         ><svg>
           <circle cx="12" cy="12" r="8" />

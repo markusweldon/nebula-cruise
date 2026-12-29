@@ -410,3 +410,180 @@ form button {
     margin-bottom: 8px;
   }
 }
+body {
+  --accent: #ffc17a;
+}
+.crest {
+  width: 52px;
+}
+#brand,
+#poster,
+.launchpad label,
+.playing .crest {
+  display: none;
+}
+.menu {
+  background: #06070c;
+}
+.menu #space,
+.menu #intro,
+.menu #title,
+.menu footer,
+.menu #shade {
+  display: none;
+}
+.menu #poster {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #02040a77, #02040a55 34%, transparent 53%),
+    url("/horizon.webp") 50% 48%/100% auto no-repeat;
+  mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent);
+}
+.menu main {
+  width: min(33vw, 65vh);
+  left: 6vw;
+  top: 51%;
+}
+.menu #brand {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 4px 15px #0009);
+  margin-bottom: min(7vh, 4vw);
+}
+.menu .launchpad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ffdaab52;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+}
+.menu .launchpad label {
+  display: block;
+  font-size: 10px;
+  color: #d3c1a8;
+  letter-spacing: 2px;
+}
+.menu #destination {
+  background: transparent;
+  color: #fff3dd;
+  border: none;
+  margin: 0;
+  padding: 4px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  font-size: 12px;
+}
+option {
+  background: #10121b;
+}
+.menu .actions {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 12px;
+}
+.menu .actions button {
+  padding: 0 5px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  border-radius: 2px;
+}
+.menu #launch {
+  background: linear-gradient(110deg, #ffcf91, #ffac55);
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 94% 100%, 0 100%);
+}
+.menu #launch:hover {
+  filter: brightness(1.15);
+}
+.menu #help {
+  color: #ffedd4;
+  border-color: #e9cea26b;
+}
+.menu nav button {
+  border-radius: 50%;
+  background: #08090e80;
+  color: #fff3dd;
+}
+@media (max-aspect-ratio: 1.75/1) {
+  .menu #poster {
+    background-size:
+      auto,
+      auto 90%;
+    background-position:
+      center,
+      64% 35%;
+    mask-image: linear-gradient(
+      transparent 5%,
+      #000 20%,
+      #000 75%,
+      transparent 95%
+    );
+  }
+}
+@media (max-width: 1050px), (max-height: 540px) {
+  .menu .launchpad label {
+    display: none;
+  }
+  .menu #destination {
+    width: 100%;
+    font-size: 11px;
+  }
+  .menu .actions button {
+    font-size: 10px;
+    gap: 5px;
+    letter-spacing: 1px;
+  }
+  .menu main {
+    width: 36vw;
+    left: 4vw;
+  }
+  .menu .launchpad {
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+}
+@media (max-aspect-ratio: 1.12/1) {
+  .menu #poster {
+    background-size:
+      auto,
+      max(148vw, 100vh) auto;
+    background-position:
+      center,
+      92% 0%;
+    mask-image: linear-gradient(#000 0%, #000 33%, transparent 48%);
+  }
+  .menu main {
+    top: 66%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(80%, 49vh);
+  }
+  .menu #brand {
+    margin-bottom: 4vh;
+  }
+  .menu .actions button {
+    height: 49px;
+  }
+  .menu header {
+    top: 3vh;
+  }
+  .crest {
+    width: 38px;
+  }
+  .menu #destination {
+    text-align: center;
+    font-size: 13px;
+  }
+}
+@media (min-aspect-ratio: 2.6/1) {
+  .menu #poster {
+    background-size:
+      auto,
+      auto 120%;
+    background-position:
+      center,
+      90% 50%;
+  }
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 238" role="img" aria-label="Nebula Cruise">
+<defs>
+<linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff9de"/><stop offset=".43" stop-color="#f2ddb2"/><stop offset=".66" stop-color="#d69f65"/><stop offset=".92" stop-color="#ffe9b8"/><stop offset="1" stop-color="#b47c42"/></linearGradient>
+<filter id="fleck"><feTurbulence type="fractalNoise" baseFrequency=".41" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/></filter>
+<g id="type" fill-rule="evenodd">
+<path d="M4 142V8H32L72 85V8H98V142H71L30 64V142Z"/>
+<path d="M111 8H201L190 32H140V62H185V84H140V118H195L202 142H111Z"/>
+<path d="M212 8H288L305 25V61L292 74L307 87V124L289 142H212ZM240 32V63H272L277 58V37L272 32ZM240 85V118H273L279 112V91L273 85Z"/>
+<path d="M319 8H348V109L356 118H378L386 109V8H415V122L395 142H339L319 122Z"/>
+<path d="M429 8H458V118H503L496 142H429Z"/>
+<path d="M506 142L546 8H577L617 142H586L580 117H542L536 142ZM548 94H574L561 43Z"/>
+</g></defs>
+<use href="#type" fill="url(#metal)" stroke="#fff3d3" stroke-width="1.3"/>
+<use href="#type" fill="#fff" filter="url(#fleck)" opacity=".32"/>
+<g fill="#ffca81"><path d="M4 163H286L299 165L286 167H4ZM616 163H334L321 165L334 167H616ZM310 151L314 161L326 165L314 169L310 179L306 169L294 165L306 161Z"/></g>
+<g fill="none" stroke="#ffe9c4" stroke-width="8" stroke-linejoin="bevel">
+<path d="M84 197H43V231H84M137 235V197H175V213H137M159 214L179 233M237 193V231H275V193M344 193V235M447 197H408V213H447V231H405M552 197H513V231H552M513 214H545" transform="translate(13)"/>
+</g></svg>
