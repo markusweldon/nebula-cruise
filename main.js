@@ -1,3 +1,4 @@
+import { carrier } from "./carrier.js";
 import { drawCockpit } from "./cockpit.js";
 let cockpit = false;
 import * as T from "three";
@@ -22,6 +23,9 @@ const scene = new T.Scene(),
 ship.add(model);
 const light = new T.DirectionalLight(0xffe1c6, 4.6);
 light.position.set(6, 5, -4);
+const rim = new T.DirectionalLight(0x76bbff, 2.4);
+rim.position.set(-5, 1, 3);
+scene.add(rim);
 scene.add(skybox, ship, light, new T.HemisphereLight(0xddecff, 0x4765ad, 1.52));
 const ctx = $("hud").getContext("2d");
 let dirty = true,
@@ -71,7 +75,8 @@ const rocks = new T.InstancedMesh(
   new T.MeshStandardMaterial({ color: 0x55515a, flatShading: true }),
   360,
 );
-field.add(rocks);
+const flagship = carrier();
+field.add(rocks, flagship);
 const obstacles = [];
 const dust = new T.Points(
   new T.BufferGeometry().setFromPoints(
@@ -141,6 +146,8 @@ function enterSector() {
   $("sector").textContent = names[sector];
   $("number").textContent = "Sector 0" + (sector + 1);
   obstacles.length = 0;
+  flagship.visible = sector === 0;
+  if (flagship.visible) obstacles.push(...flagship.userData.bounds);
   const rock = new T.Object3D();
   for (let i = 0; i < rocks.count; i++) {
     rock.position.set(random(2400), random(480), random(2400));

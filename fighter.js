@@ -1,3 +1,4 @@
+import { hullMaterial } from "./hull.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 export function fighter() {
@@ -167,16 +168,7 @@ export function fighter() {
       group.add(flare);
     }
   }
-  group.add(
-    new T.Mesh(
-      mergeGeometries(parts),
-      new T.MeshStandardMaterial({
-        vertexColors: true,
-        metalness: 0.36,
-        roughness: 0.46,
-        side: T.DoubleSide,
-      }),
-    ),
-  );
+  const geo = mergeGeometries(parts);
+  group.add(new T.Mesh(geo, hullMaterial(geo, 3.2)));
   return group;
 }

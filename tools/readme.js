@@ -51,6 +51,8 @@ for (const file of [
   "sky.js",
   "cockpit.js",
   "fighter.js",
+  "hull.js",
+  "carrier.js",
   "images/galaxy-abyss.png",
   "public/clouds.png",
   "public/world.jpg",

@@ -30,6 +30,8 @@ An arcade space fighter for the browser. Thread an asteroid field, intercept dro
 | [![Twin engines and the surrounding asteroid field](images/combat.jpg)](images/combat.jpg) | [![First-person canopy with scanner and illuminated instruments](images/cockpit.jpg)](images/cockpit.jpg) |
 | Watch the wingtips as you bank past rocks. The lower display shows speed, hull and kills. | Read speed on the left and hull on the right. The center scanner shows bearing. Small triangles point up or down for altitude. |
 
+**Aster Prime** &nbsp; Look above the first wave for the Meridian-class carrier. Its illuminated bays mark the stern. The carrier is a stationary obstacle, so give the hull room when boosting.
+
 **Sector jumps** &nbsp; Jump at any time to restore your hull and keep your kills. After the last sector the route loops back to the first. Each sector has a new asteroid field. The planets are distant scenery.
 
 <!-- flight-data -->
@@ -77,6 +79,7 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 | --- | --- | --- |
 | Simulation | [main.js](main.js) | Quaternion steering, throttle, drone pursuit, collision checks and weapon targeting |
 | Airframe | [fighter.js](fighter.js) | Merged Three.js geometry, panel detailing and additive engine glow |
+| Hulls | [carrier.js](carrier.js) · [hull.js](hull.js) | Merged carrier sections and running lights, with procedural plating shared across both ships |
 | Cockpit | [cockpit.js](cockpit.js) | A banking canvas overlay with live gauges and ship-relative radar |
 | Orbit | [sky.js](sky.js) | A fragment shader draws the atmosphere, terrain, clouds and sun along each camera ray |
 | Audio | [audio.js](audio.js) | Web Audio oscillators and filtered noise respond to speed, shots and jumps |
