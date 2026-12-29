@@ -1,3 +1,4 @@
+import { surface } from "./surface.js";
 import { carrier } from "./carrier.js";
 import { drawCockpit } from "./cockpit.js";
 let cockpit = false;
@@ -21,6 +22,14 @@ const scene = new T.Scene(),
   model = fighter(),
   skybox = sky();
 ship.add(model);
+const ground = surface();
+scene.add(ground.mesh);
+let descent = 0,
+  target = 0,
+  altitude = 0;
+const jumpTime = 3;
+const altitudeAt = (p) => ground.height(sector, p.x, p.z);
+
 const light = new T.DirectionalLight(0xffe1c6, 4.6);
 light.position.set(6, 5, -4);
 const rim = new T.DirectionalLight(0x76bbff, 2.4);
@@ -114,18 +123,7 @@ const names = ["Aster Prime", "Ember Reach", "Vega Drift"],
   aim = new T.Vector2();
 const forward = () => new V(0, 0, -1).applyQuaternion(rot);
 function spawn() {
-  const drone = new T.Group();
-  drone.add(mesh(new T.OctahedronGeometry(5), 0x56647a));
-  for (const s of [-1, 1]) {
-    const wing = mesh(new T.BoxGeometry(3, 10, 7), 0x303746);
-    wing.position.x = 5 * s;
-    wing.rotation.z = s * 0.45;
-    drone.add(wing);
-    const strip = mesh(new T.BoxGeometry(2, 7, 7.1), 0xff3521, true);
-    strip.position.copy(wing.position);
-    strip.rotation.copy(wing.rotation);
-    drone.add(strip);
-  }
+  const drone = droneTemplate.clone();
   drone.position
     .set(random(420), random(190), -350 - Math.random() * 340)
     .applyQuaternion(rot)
@@ -133,6 +131,55 @@ function spawn() {
   drone.userData = { phase: random(7), fire: 2 + Math.random() * 4 };
   enemies.push(drone);
   field.add(drone);
+}
+const droneTemplate = buildDrone();
+function buildDrone() {
+  const drone = new T.Group();
+  function component(geo, color, x, y, z, lit = false) {
+    const item = mesh(geo, color, lit);
+    item.position.set(x, y, z);
+    drone.add(item);
+    return item;
+  }
+  component(new T.IcosahedronGeometry(2.7, 1), 0x353a44, 0, 0, 0).scale.set(
+    1,
+    0.63,
+    1.55,
+  );
+  component(new T.BoxGeometry(3, 0.48, 1.5), 0xff4615, 0, 0, 3.5, true);
+  for (const s of [-1, 1]) {
+    const foil = component(
+      new T.ConeGeometry(2.7, 9, 4),
+      0x7c858f,
+      4 * s,
+      0,
+      -0.45,
+    );
+    foil.rotation.z = -s * 1.17;
+    foil.scale.z = 1.4;
+    for (const [r, len, z, color] of [
+      [1.1, 7, -0.4, 0x1c2128],
+      [0.86, 2, 3, 0x9e4025],
+      [0.58, 2.3, 3.25, 0xff3521],
+    ]) {
+      component(
+        new T.CylinderGeometry(r, r * 0.63, len, 10),
+        color,
+        4.45 * s,
+        0,
+        z,
+        color === 0xff3521,
+      ).rotation.x = Math.PI / 2;
+    }
+    component(
+      new T.BoxGeometry(0.36, 3.5, 3.4),
+      0x333942,
+      s * 5.67,
+      0.3,
+      -1,
+    ).rotation.z = -s * 0.65;
+  }
+  return drone;
 }
 function enterSector() {
   for (const o of [...enemies, ...shots, ...sparks]) field.remove(o);
@@ -142,6 +189,17 @@ function enterSector() {
   pos.set(0, 0, 0);
   rot.identity();
   timer = 3;
+  descent = sector ? 1 : 0;
+  rocks.visible = dust.visible = !sector;
+  light.color.set([0xffe1c6, 0xffc68e, 0xeaf7ff][sector]);
+  light.position.set(6, sector ? 3 : 5, sector ? -9 : -4);
+  pos.y = sector ? 3100 : 0;
+  if (sector) {
+    speed = 215;
+    throttle = 115;
+    altitude = 3100;
+  }
+  $("route").textContent = "Jump · " + names[(sector + 1) % 3];
   skybox.material.uniforms.sector.value = sector;
   $("sector").textContent = names[sector];
   $("number").textContent = "Sector 0" + (sector + 1);
@@ -155,7 +213,8 @@ function enterSector() {
     rock.scale.setScalar(2 + Math.random() ** 3 * 27);
     if (Math.abs(rock.position.x) < 55 && Math.abs(rock.position.y) < 55)
       rock.position.x += 120;
-    obstacles.push(new T.Sphere(rock.position.clone(), rock.scale.x + 2));
+    if (!sector)
+      obstacles.push(new T.Sphere(rock.position.clone(), rock.scale.x + 2));
     rock.updateMatrix();
     rocks.setMatrixAt(i, rock.matrix);
   }
@@ -205,13 +264,25 @@ function start() {
 }
 function jump() {
   if (!warp && state === "playing") {
-    warp = 2;
+    target = (sector + 1) % 3;
+    warp = jumpTime;
+    descent = 0;
+    aim.set(0, 0);
     audio.jump();
   }
 }
 $("launch").onclick = start;
+$("route").onclick = jump;
+$("destination").onchange = () => {
+  sector = Number($("destination").value);
+  $("sector").textContent = names[sector];
+  $("number").textContent = "Sector 0" + (sector + 1);
+};
+
 $("home").onclick = () => {
   sector = 0;
+  $("destination").value = "0";
+  warp = 0;
   enterSector();
   change("menu");
 };
@@ -259,7 +330,12 @@ document.addEventListener("freeze", () => {
 });
 const touchKeys = new Map();
 window.onpointermove = (e) => {
-  if (state === "playing" && e.pointerType === "mouse")
+  if (
+    state === "playing" &&
+    !warp &&
+    e.pointerType === "mouse" &&
+    !e.target.closest("button")
+  )
     aim
       .set(((e.clientX - w / 2) * 3) / w, ((e.clientY - h / 2) * 3) / h)
       .clampLength(0, 1);
@@ -325,11 +401,32 @@ const held = (k) => Number(keys.has(k)),
 function update(dt) {
   if (warp) {
     const prev = warp;
+    if (target && !ground.ready(target) && warp <= 1.6) return;
     warp = Math.max(0, warp - dt);
-    if (prev > 1 && warp <= 1) {
-      sector = (sector + 1) % 3;
+    if (prev > 1.5 && warp <= 1.5) {
+      sector = target;
       enterSector();
       hull = 100;
+    }
+    return;
+  }
+  if (descent) {
+    if (!ground.ready(sector)) return;
+    descent = Math.max(0, descent - dt / 6);
+    const steering = held("ArrowRight") - held("ArrowLeft") || aim.x;
+    pos.x += steering * dt * 110;
+    pos.z = -1650 * (1 - descent);
+    altitude = 105 + 2995 * descent ** 2;
+    pos.y = altitudeAt(pos) + altitude;
+    rot.setFromEuler(
+      new T.Euler(-0.9 * Math.sin(descent * Math.PI * 0.76), 0, 0),
+    );
+    model.rotation.z = -steering * 0.54;
+    audio.setSpeed(27);
+    if (!descent) {
+      for (const e of enemies) e.position.add(pos);
+      aim.set(0, 0);
+      timer = 2;
     }
     return;
   }
@@ -359,6 +456,24 @@ function update(dt) {
   );
   audio.setSpeed(1 + speed * 0.1);
   pos.addScaledVector(forward(), speed * dt);
+  if (sector) {
+    const floor = altitudeAt(pos);
+    pos.y = clamp(pos.y, floor + 13, 2350);
+    altitude = pos.y - floor;
+    if (
+      (altitude < 18 && forward().y < 0) ||
+      (pos.y >= 2350 && forward().y > 0)
+    ) {
+      rot.premultiply(
+        new T.Quaternion().setFromUnitVectors(
+          forward(),
+          forward()
+            .setY(pos.y >= 2350 ? -0.06 : 0.06)
+            .normalize(),
+        ),
+      );
+    }
+  }
   for (const sphere of obstacles) {
     if (!sphere.containsPoint(pos)) continue;
     const normal = pos.clone().sub(sphere.center).normalize();
@@ -414,6 +529,8 @@ function update(dt) {
     e.position.x += dt * 13 * Math.sin(elapsed + data.phase);
     e.position.y += dt * 9 * Math.cos(elapsed + data.phase);
     if (distance > 1100) e.position.copy(pos).addScaledVector(forward(), 600);
+    if (sector)
+      e.position.y = Math.max(altitudeAt(e.position) + 24, e.position.y);
     if ((data.fire -= dt) < 0 && distance < 460) {
       shoot(e.position, delta, true);
       data.fire = 3 + Math.random() * 3;
@@ -428,7 +545,10 @@ function update(dt) {
     const closest = new V();
     const near = (p) =>
       segment.closestPointToPoint(p, true, closest).distanceTo(p);
-    if (obstacles.some((s) => near(s.center) < s.radius - 2)) {
+    if (
+      (sector && o.position.y < altitudeAt(o.position)) ||
+      obstacles.some((s) => near(s.center) < s.radius - 2)
+    ) {
       field.remove(o);
       return false;
     }
@@ -473,7 +593,18 @@ function hud() {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.textAlign = "center";
+  ctx.letterSpacing = "0px";
   ctx.font = "bold 13px monospace";
+  ctx.shadowColor = "#021322";
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 1;
+  if (sector || warp) {
+    ctx.fillStyle = "#051427aa";
+    if (!cockpit) ctx.fillRect(-141, cy - 36, 282, 25);
+    if (!warp) ctx.fillRect(-54, -57, 108, 22);
+    if (timer > 0 || warp || descent)
+      ctx.fillRect(-132, -cy * 0.57 - 16, 264, 23);
+  }
   if (damage > 0) {
     ctx.fillStyle = "rgba(255,56,0," + damage * 0.6 + ")";
     ctx.fillRect(-cx, -cy, w, h);
@@ -495,29 +626,22 @@ function hud() {
       0,
       cy - 20,
     );
-  if (timer > 0 || warp)
+  if (sector && !warp) ctx.fillText(Math.round(altitude) + " M AGL", 0, -42);
+  if (timer > 0 || warp || descent)
     ctx.fillText(
-      warp
-        ? "JUMP IN PROGRESS"
-        : names[sector].toUpperCase() + "  /  INTERCEPT DRONES",
+      (warp && target && !ground.ready(target)) ||
+        (!warp && descent && !ground.ready(sector))
+        ? "LOADING TERRAIN"
+        : warp
+          ? "HYPERJUMP  /  " + names[target].toUpperCase()
+          : names[sector].toUpperCase() +
+            (descent ? "  /  ENTRY" : "  /  INTERCEPT DRONES"),
       0,
       -cy * 0.57,
     );
-  if (warp) {
-    ctx.save();
-    const k = Math.sin((warp * Math.PI) / 2);
-    for (let i = 0; i < 150; i++) {
-      ctx.rotate(2.4);
-      ctx.fillRect(
-        80 + ((i * 199 + elapsed + 1000 * (2 - warp)) % w),
-        -1,
-        300 * k,
-        1.5,
-      );
-    }
-    ctx.fillStyle = "rgba(208,244,255," + Math.pow(k, 18) + ")";
-    ctx.fillRect(-w, -h, w * 2, h * 2);
+  if (warp || descent) {
     ctx.restore();
+    return;
   }
   for (const e of enemies) {
     const p = e.position.clone().project(camera);
@@ -577,18 +701,62 @@ function frame(now) {
       .set(0, z * 0.244, z)
       .applyQuaternion(rot)
       .add(pos);
+    if (sector && !warp)
+      camera.position.y = Math.max(
+        camera.position.y,
+        altitudeAt(camera.position) + 5,
+      );
     camera.quaternion.copy(rot);
+    if (descent && !cockpit && !warp) camera.rotateX(-0.1 * descent);
     ship.position.copy(pos);
     ship.quaternion.copy(rot);
   }
+  const progress = warp / jumpTime;
+  const tunnel = T.MathUtils.smoothstep(
+    Math.min(progress, 1 - progress),
+    0,
+    0.18,
+  );
+  const uniforms = skybox.material.uniforms;
+  uniforms.transit.value = tunnel;
+  uniforms.clock.value = jumpTime - warp;
+  uniforms.descent.value = descent;
+  uniforms.sector.value = menu ? 0 : sector;
+  field.visible = !menu && !descent && tunnel < 0.2;
+  ground.update(
+    !menu && descent < 0.87 && tunnel < 0.2 ? sector : 0,
+    camera,
+    pos,
+  );
+  if (tunnel > 0) rim.intensity = 2.4 + tunnel * 8;
+  else rim.intensity = 2.4;
   camera.fov = menu
     ? 55
-    : 55 +
-      12 * Math.max(0, (speed - 120) / 145) +
-      18 * Math.sin((warp * Math.PI) / 2);
+    : 55 + 12 * Math.max(0, (speed - 120) / 145) + 26 * tunnel;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   if (state === "playing") {
+    if (descent && !warp) {
+      const cloud = Math.exp(-Math.pow((descent - 0.87) * 12, 2));
+      const plasma = ctx.createRadialGradient(
+        w / 2,
+        h / 2,
+        0,
+        w / 2,
+        h / 2,
+        Math.max(w, h) * 0.65,
+      );
+      plasma.addColorStop(0, "transparent");
+      plasma.addColorStop(0.8, "#ff641395");
+      plasma.addColorStop(1, "#ffda71");
+      ctx.globalAlpha = Math.sin(descent * Math.PI);
+      ctx.fillStyle = plasma;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = cloud;
+      ctx.fillStyle = sector === 1 ? "#ffeacc" : "#e6f3ff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
     if (cockpit) {
       const inverse = rot.clone().invert();
       drawCockpit(

@@ -356,3 +356,57 @@ form button {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
 }
+#destination {
+  display: block;
+  color: #f8fbff;
+  border: none;
+  border-bottom: 1px solid #b6ccdd55;
+  background: #071321ac;
+  font: 600 13px "Space Grotesk";
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin: -14px 0 23px;
+  padding: 10px 18px 10px 8px;
+  cursor: pointer;
+}
+.paused #destination,
+.over #destination,
+#route {
+  display: none;
+}
+.playing #route {
+  position: absolute;
+  top: 5vh;
+  left: 4vw;
+  display: flex;
+  font-size: 11px;
+  height: 44px;
+  background: #050d18b8;
+  border-left: 3px solid #ff783b;
+}
+@media (max-width: 650px), (max-height: 500px) {
+  #destination {
+    font-size: 11px;
+    margin: -10px 0 12px;
+    padding: 6px;
+  }
+  .playing #route {
+    font-size: 9px;
+    padding: 0 6px;
+    letter-spacing: 0.4px;
+    height: 36px;
+  }
+}
+@media (pointer: coarse) and (max-width: 600px) {
+  .playing #route {
+    display: none;
+  }
+}
+@media (max-height: 460px) {
+  #destination {
+    margin: 0 0 6px;
+  }
+  h1 {
+    margin-bottom: 8px;
+  }
+}

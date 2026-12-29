@@ -12,11 +12,19 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     # Control only the clock and random seed. All views come from normal gameplay.
     page.add_init_script("""
+      // Skip GPU draws on intermediate ticks when sampling the flight at 5 fps.
+      for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear']){
+        const proto=WebGL2RenderingContext.prototype, draw=proto[name]
+        proto[name]=function(...args){if(!window.skip)return draw.apply(this,args)}
+      }
       let seed=9957, clock=0, queue=[];
       Math.random=()=> (seed=seed*16807%2147483647)/2147483647;
       window.requestAnimationFrame=f=>queue.push(f);
       window.step=()=>{clock+=50;queue.splice(0).forEach(f=>f(clock))}
     """)
+    page.set_default_timeout(90000)
+    page.on('pageerror', lambda error:print(error))
+    page.on('console', lambda msg: print(msg.text) if msg.type=='error' else None)
     page.goto(os.getenv("GAME_URL", "http://localhost:4173"), wait_until="networkidle")
     page.evaluate("document.fonts.ready")
     page.evaluate("step()")
@@ -28,17 +36,36 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
             page.evaluate("step()")
         page.screenshot(path=f"images/{name}.jpg", quality=93)
         page.keyboard.press("c")
-    page.set_viewport_size({"width": 720, "height": 406})
+    def advance(ticks):
+        page.evaluate("""n=>{
+          window.skip=true
+          for(let i=1;i<n;i++)step()
+          window.skip=false
+          step()
+        }""", ticks)
+
+    page.set_viewport_size({"width": 640, "height": 360})
     page.keyboard.down("Shift")
-    for i in range(48):
-        if i == 12:
+    for i in range(58):
+        if i == 3:
             page.keyboard.press("c")
-        if i == 21:
+        if i == 7:
             page.keyboard.press("j")
-        if i == 43:
+        if i == 14:
             page.keyboard.press("c")
-        page.evaluate("step();step()")
+        advance(4)
         page.screenshot(path=Path(folder)/f"{i:03}.png")
+    page.keyboard.up("Shift")
+    page.keyboard.up("Space")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    advance(1)
+    page.screenshot(path="images/desert.jpg",quality=93)
+    page.keyboard.press("j")
+    advance(185)
+    page.screenshot(path="images/glacier.jpg",quality=93)
+    page.keyboard.press("j")
+    advance(66)
+    assert page.inner_text("#sector").lower()=="aster prime"
     browser.close()
     subprocess.run(["ffmpeg","-loglevel","error","-y","-framerate","10",
                     "-i",folder+"/%03d.png","-filter_complex",

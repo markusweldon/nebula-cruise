@@ -48,7 +48,20 @@ export function fighter() {
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(v, 3));
     g.computeVertexNormals();
-    part(g, c);
+    if (c === null) {
+      const glass = new T.ShaderMaterial({
+        vertexShader: `varying vec3 n,v;
+        void main(){n=normalMatrix*normal;v=-(modelViewMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*vec4(-v,1.);}`,
+        fragmentShader: `varying vec3 n,v;
+        void main(){
+        vec3 r=reflect(-normalize(v),normalize(n));
+        float edge=pow(1.-abs(dot(normalize(n),normalize(v))),3.);
+        vec3 tint=mix(vec3(.012,.055,.085),vec3(.25,.62,.84),edge);
+        gl_FragColor=vec4(tint+vec3(.68,.8,1.)*pow(max(0.,1.-abs(r.y-.2)),18.),1.);}`,
+        side: T.DoubleSide,
+      });
+      group.add(new T.Mesh(g, glass));
+    } else part(g, c);
   }
   loft(white, [
     [-6, 0.04, 0.03, -0.12],
@@ -58,10 +71,10 @@ export function fighter() {
     [3, 0.7, 0.34, 0],
     [3.01, 0, 0, 0],
   ]);
-  loft(black, [
+  loft(null, [
     [-3.4, 0.12, 0.03, 0.22],
-    [-1.6, 0.52, 0.43, 0.46],
-    [-0.78, 0.55, 0.44, 0.48],
+    [-1.6, 0.59, 0.61, 0.48],
+    [-0.78, 0.58, 0.58, 0.5],
     [0.35, 0.42, 0.1, 0.46],
   ]);
   loft(gray, [
@@ -128,11 +141,55 @@ export function fighter() {
     }
     for (let j = 0; j < 6; j++)
       box(black, x, 0.724, 0.22 + j * 0.14, 0.39, 0.026, 0.077);
-    box(gray, s * 2.26, 0.73, 1.93, 0.15, 2.1, 1.21, -s * 0.42);
-    box(orange, s * 2.68, 1.65, 1.93, 0.16, 0.17, 1.23, -s * 0.42);
-    tube(black, s * 6, 0, 1.2, 0.13, 3.8);
-    tube(white, s * 6, 0, 2, 0.22, 1.4);
-    tube(gray, s * 6, 0, -1, 0.066, 2.2);
+    // Split swept stabilizers, forward sensor lances and armored outboard drives.
+    for (const t of [-1, 1]) {
+      const fin = new T.Shape();
+      fin.moveTo(-0.76, 0);
+      fin.lineTo(2.09, 0);
+      fin.lineTo(3.95, 1.74);
+      fin.lineTo(3.12, 1.84);
+      fin.closePath();
+      const g = new T.ExtrudeGeometry(fin, {
+        depth: 0.1,
+        bevelThickness: 0.025,
+        bevelSize: 0.025,
+        bevelSegments: 1,
+      });
+      g.rotateY(-Math.PI / 2).rotateX(t < 0 ? Math.PI : 0);
+      if (t < 0) g.rotateY(Math.PI);
+      else g.scale(1, 1.32, 1);
+      part(g, t > 0 ? gray : black, 2.27 * s, 0, 0, 0, -s * t * 0.65);
+    }
+    const m = 5.65 * s;
+    loft(gray, [
+      [-4, 0.04, 0.08, -0.15, m],
+      [-1.2, 0.3, 0.27, -0.06, m],
+      [1, 0.46, 0.42, 0, m],
+      [2.9, 0.39, 0.36, 0.08, m],
+      [3, 0.01, 0.01, 0.08, m],
+    ]);
+    tube(black, m, 0.08, 3.04, 0.345, 0.48);
+    tube(white, m, 0.08, 2.58, 0.405, 0.67);
+    tube(orange, m, 0.08, 2.17, 0.417, 0.14);
+    tube(black, m, -0.14, -4.12, 0.088, 3.14);
+    tube(gray, m, -0.14, -5.82, 0.045, 1.36);
+    for (let j = 0; j < 6; j++)
+      tube(gray, m, 0.08, 2.99 + j * 0.06, 0.36, 0.025);
+    const core = new T.Mesh(
+      new T.CircleGeometry(0.26, 24),
+      new T.MeshBasicMaterial({ color: 0x8afaff }),
+    );
+    core.position.set(m, 0.08, 3.3);
+    group.add(core);
+    for (let j = 0; j < 4; j++)
+      tube(
+        black,
+        s * (3.05 + j * 0.16),
+        0.23,
+        0.66 + j * 0.12,
+        0.068,
+        1.66 - j * 0.12,
+      );
     for (let j = 0; j < 7; j++)
       box(gray, s * 2.9, 0.16, 1.1 + j * 0.14, 0.58, 0.05, 0.075);
     box(black, s * 0.7, 0.2, 1.8, 0.26, 0.33, 2.1);
@@ -159,6 +216,10 @@ export function fighter() {
       depthWrite: false,
       blending: T.AdditiveBlending,
     });
+    const auxiliary = new T.Sprite(mat);
+    auxiliary.position.set(m, 0.08, 3.43);
+    auxiliary.scale.setScalar(1.9);
+    group.add(auxiliary);
     for (let i = 0; i < 14; i++) {
       let flare = new T.Sprite(mat);
       flare.position.set(x, 0, 3.55 + i * 0.19);

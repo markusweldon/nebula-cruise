@@ -48,9 +48,15 @@
         </button>
       </nav>
     </header>
+    <button id="route">Jump · Ember Reach</button>
     <main>
       <div class="label" id="intro">Orbital flight simulator</div>
       <h1 id="title">Nebula<br />Cruise</h1>
+      <select aria-label="Launch destination" id="destination">
+        <option value="0">Aster Prime · Orbit</option>
+        <option value="1">Ember Reach · Desert</option>
+        <option value="2">Vega Drift · Ice</option>
+      </select>
       <div class="actions">
         <button id="launch">
           <svg viewBox="0 0 24 24">
@@ -94,7 +100,9 @@
         <div class="label">Flight controls</div>
         <p>
           Steer toward the red markers and destroy the drones. Jump to another
-          sector anytime.
+          sector anytime. Use the destination selector before launch for direct
+          atmospheric entry. Steer left or right during descent. Ground
+          clearance assistance engages near the surface.
         </p>
         <section>Pitch & yaw <b>Mouse / Arrows</b></section>
         <section>Throttle <b>W / S</b></section>

@@ -10,12 +10,12 @@
 
 # Nebula Cruise
 
-An arcade space fighter for the browser. Thread an asteroid field, intercept drones and jump to the next planet with your score intact. Fly from the cockpit or watch the engines burn from behind the ship.
+An arcade space fighter for the browser. Slip past a carrier in orbit, plunge through the clouds of Ember Reach and chase drones along the floor of an ice valley. Fly from the cockpit or watch the engines burn from behind the ship.
 
 **Single player** &nbsp; / &nbsp; **WebGL 2** &nbsp; / &nbsp; **Keyboard, mouse or touch**
 
 <details>
-<summary><strong>▶ Watch a flight in 5 seconds</strong> · Silent GIF with fast motion and a bright jump flash</summary>
+<summary><strong>▶ Watch a flight in 6 seconds</strong> · Silent GIF with fast motion and a bright jump flash</summary>
 
 <p align="center"><img src="images/flight.gif" width="720" alt="The fighter fires on a drone, switches to the cockpit and jumps from Aster Prime to Ember Reach"></p>
 
@@ -23,16 +23,25 @@ An arcade space fighter for the browser. Thread an asteroid field, intercept dro
 
 ## Pilot guide
 
-**First intercept** &nbsp; Select **Launch flight** and hold **Space** or **Fire**. A drone starts directly ahead. Keep the red diamond near the center ring for aim assist. When the target breaks apart, follow the red arrows to find the next one.
+**Choose your approach** &nbsp; Pick a destination under the title before launch. Start in orbit for the full journey, or go straight to either planet for a guided descent.
+
+| Ember Reach · Desert | Vega Drift · Ice |
+| :--- | :--- |
+| [![Sunset over the dunes of Ember Reach](images/desert.jpg)](images/desert.jpg) | [![A moon rises over the glacier on Vega Drift](images/glacier.jpg)](images/glacier.jpg) |
+| Follow the dunes between sandstone shelves under twin suns. | Bank between snow-covered ridges and use the valley floor as your flight path. |
+
+**Atmospheric entry** &nbsp; Steer left and right during the six-second approach. The autopilot manages pitch and speed until the intercept prompt appears. AGL shows your height above the local terrain in meters. Ground clearance assistance keeps you airborne. The landscapes repeat beyond the local flight area. Landing and seamless orbital ascent are outside this build.
+
+**First intercept** &nbsp; In orbit, select **Launch flight** and hold **Space** or **Fire**. A drone starts directly ahead. Keep the red diamond near the center ring for aim assist. When the target breaks apart, follow the red arrows to find the next one.
 
 | Chase camera | Cockpit |
 | :--- | :--- |
-| [![Twin engines and the surrounding asteroid field](images/combat.jpg)](images/combat.jpg) | [![First-person canopy with scanner and illuminated instruments](images/cockpit.jpg)](images/cockpit.jpg) |
+| [![Four engines and the surrounding asteroid field](images/combat.jpg)](images/combat.jpg) | [![First-person canopy with scanner and illuminated instruments](images/cockpit.jpg)](images/cockpit.jpg) |
 | Watch the wingtips as you bank past rocks. The lower display shows speed, hull and kills. | Read speed on the left and hull on the right. The center scanner shows bearing. Small triangles point up or down for altitude. |
 
 **Aster Prime** &nbsp; Look above the first wave for the Meridian-class carrier. Its illuminated bays mark the stern. The carrier is a stationary obstacle, so give the hull room when boosting.
 
-**Sector jumps** &nbsp; Jump at any time to restore your hull and keep your kills. After the last sector the route loops back to the first. Each sector has a new asteroid field. The planets are distant scenery.
+**Sector jumps** &nbsp; Jump at any time to restore your hull and keep your kills. After the last sector the route loops back to the first. Press **J** or use **Jump** to enter a three-second hyperspace tunnel. The destination loads automatically.
 
 <!-- flight-data -->
 
@@ -80,14 +89,16 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 | Simulation | [main.js](main.js) | Quaternion steering, throttle, drone pursuit, collision checks and weapon targeting |
 | Airframe | [fighter.js](fighter.js) | Merged Three.js geometry, panel detailing and additive engine glow |
 | Hulls | [carrier.js](carrier.js) · [hull.js](hull.js) | Merged carrier sections and running lights, with procedural plating shared across both ships |
+| Terrain | [surface.js](surface.js) · [terrain.py](tools/terrain.py) | GPU displacement and flight clearance sample the same elevation data. Python builds the elevation, slope and lighting maps offline with NumPy, SciPy and Pillow. |
 | Cockpit | [cockpit.js](cockpit.js) | A banking canvas overlay with live gauges and ship-relative radar |
-| Orbit | [sky.js](sky.js) | A fragment shader draws the atmosphere, terrain, clouds and sun along each camera ray |
+| Orbit | [sky.js](sky.js) | A fragment shader draws the atmosphere, terrain, clouds and sun along each camera ray, plus the jump tunnel and planetary skies |
 | Audio | [audio.js](audio.js) | Web Audio oscillators and filtered noise respond to speed, shots and jumps |
 
 ### Keep this guide in sync
 
 - Run `npm run docs:sync` to regenerate the route and keyboard table from the game. Edit the surrounding prose when mechanics change.
 - Run `npm run docs:check` to detect stale controls, route data or visual captures. The production build reports drift as a warning.
+- With the production preview running, run `python tools/touch.py` to test direct planet selection, multi-touch input and pause behavior in mobile Chromium. Both tools use Python Playwright and Chromium.
 - To refresh the media, install Python Playwright, Chromium and FFmpeg. Start a fresh production preview on port 4173, then run `python tools/capture.py` in another terminal. Set `GAME_URL` for another port. The script uses a fixed seed and simulation clock for repeatable captures. Inspect the images and GIF before committing them with the updated media fingerprint.
 
 ### Credits
