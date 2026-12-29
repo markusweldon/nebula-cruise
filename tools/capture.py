@@ -45,6 +45,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
         }""", ticks)
 
     page.set_viewport_size({"width": 640, "height": 360})
+    page.wait_for_function("document.querySelector('#space').width === innerWidth", polling=50)
     page.keyboard.down("Shift")
     for i in range(58):
         if i == 3:
@@ -58,6 +59,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
     page.keyboard.up("Shift")
     page.keyboard.up("Space")
     page.set_viewport_size({"width": 1440, "height": 900})
+    page.wait_for_function("document.querySelector('#space').width === innerWidth", polling=50)
+    advance(1)
     advance(1)
     page.screenshot(path="images/desert.jpg",quality=93)
     page.keyboard.press("j")
