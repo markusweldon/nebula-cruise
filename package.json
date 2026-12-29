@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "docs:sync": "node tools/readme.js --write",
+    "docs:check": "node tools/readme.js",
+    "prebuild": "node tools/readme.js || echo \"Check README before publishing\""
   },
   "dependencies": {
     "@fontsource/orbitron": "^6.0.0",
