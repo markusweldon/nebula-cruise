@@ -350,3 +350,9 @@ form button {
     pointer-events: auto;
   }
 }
+#touch,
+#touch * {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}

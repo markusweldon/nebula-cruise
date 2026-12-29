@@ -162,6 +162,8 @@ function change(next) {
   dirty = true;
   document.body.className = state;
   keys.clear();
+  touchKeys.clear();
+  $("stick").firstElementChild.style.transform = "";
   aim.set(0, 0);
   $("title").innerHTML =
     state === "menu"
@@ -235,9 +237,20 @@ window.onkeydown = (e) => {
   keys.add(e.code);
 };
 window.onkeyup = (e) => keys.delete(e.code);
+// Browser controls and embedded previews can take focus during a touch gesture.
+// Only pause when the document actually leaves the screen.
 window.onblur = () => {
-  if (state === "playing") change("paused");
+  keys.delete("mouse");
+  for (const key of keys) if (!touchKeys.has(key)) keys.delete(key);
+  if (!touchKeys.has("pad")) aim.set(0, 0);
 };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state === "playing") change("paused");
+});
+document.addEventListener("freeze", () => {
+  if (state === "playing") change("paused");
+});
+const touchKeys = new Map();
 window.onpointermove = (e) => {
   if (state === "playing" && e.pointerType === "mouse")
     aim
@@ -257,19 +270,26 @@ for (const [id, key] of [
 ]) {
   const el = $(id);
   el.onpointerdown = (e) => {
+    if (touchKeys.has(key)) return;
+    touchKeys.set(key, e.pointerId);
     el.setPointerCapture(e.pointerId);
     keys.add(key);
   };
-  el.onlostpointercapture = () => {
-    keys.delete(key);
-    if (id === "stick") {
-      aim.set(0, 0);
-      el.firstChild.style.transform = "";
-    }
-  };
+  el.onpointercancel =
+    el.onpointerup =
+    el.onlostpointercapture =
+      (e) => {
+        if (touchKeys.get(key) !== e.pointerId) return;
+        touchKeys.delete(key);
+        keys.delete(key);
+        if (id === "stick") {
+          aim.set(0, 0);
+          el.firstChild.style.transform = "";
+        }
+      };
   if (id === "stick")
     el.onpointermove = (e) => {
-      if (!el.hasPointerCapture(e.pointerId)) return;
+      if (touchKeys.get(key) !== e.pointerId) return;
       const rect = el.getBoundingClientRect();
       aim
         .set((e.clientX - rect.x - 56) / 38, (e.clientY - rect.y - 56) / 38)
