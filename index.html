@@ -1,104 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="An immersive hyperspace jump journey through the cosmos. You drive." />
-    <meta property="og:title" content="Nebula Cruise" />
-    <meta property="og:description" content="An immersive hyperspace jump journey through the cosmos. You drive." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://nebula-cruise.vercel.app" />
-    <meta property="og:image" content="https://nebula-cruise.vercel.app/images/nebula-cruise-screenshot.jpg" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://nebula-cruise.vercel.app/images/nebula-cruise-screenshot.jpg" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>" />
-    <link rel="stylesheet" href="styles.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron&display=swap" rel="stylesheet">
-    <title>Nebula Cruise | An immersive hyperspace jump journey through the cosmos</title>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no"
+    />
+    <link rel="icon" href="data:," />
+    <title>Nebula Cruise — Orbital Flight Simulator</title>
   </head>
   <body>
-    <div class="scene">
-      <div class="wrap">
-        <div class="wall wall-right"></div>
-        <div class="wall wall-left"></div>
-        <div class="wall wall-top"></div>
-        <div class="wall wall-bottom"></div>
-        <div class="wall wall-back"></div>
+    <canvas id="space"></canvas>
+    <div id="shade"></div>
+    <canvas id="hud"></canvas>
+    <header>
+      <svg width="68" height="42" viewBox="0 0 80 44" fill="currentColor">
+        <path
+          d="M0 4h27l13 21L53 4h27l-7 8H58L40 41 22 12H7zm11 12h9l10 16zm58 0h-9L50 32z"
+        />
+        <path fill="#ff7238" d="M33 4h14l-7 12z" />
+      </svg>
+      <nav>
+        <button id="pause" aria-label="Pause">
+          <svg><path d="M8 5v14M16 5v14" stroke-width="4" /></svg>
+        </button>
+        <button id="sound" aria-label="Toggle sound" aria-pressed="false">
+          <svg>
+            <path d="M3 9h4l5-5v16l-5-5H3z" />
+            <path id="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12" />
+            <path id="mute" d="m16 10 5 5m0-5-5 5" />
+          </svg>
+        </button>
+        <button id="full" aria-label="Toggle fullscreen">
+          <svg><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" /></svg>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <div class="label" id="intro">Orbital flight simulator</div>
+      <h1 id="title">Nebula<br />Cruise</h1>
+      <div class="actions">
+        <button id="launch">
+          <svg viewBox="0 0 24 24">
+            <path fill="currentColor" stroke="none" d="M5 3v18l16-9z" /></svg
+          ><span>Launch flight</span>
+        </button>
+        <button id="help">
+          <svg>
+            <rect x="1" y="5" width="22" height="14" rx="2" />
+            <path
+              d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"
+            /></svg
+          >Controls
+        </button>
       </div>
-      <div class="wrap">
-        <div class="wall wall-right"></div>
-        <div class="wall wall-left"></div>
-        <div class="wall wall-top"></div>
-        <div class="wall wall-bottom"></div>
-        <div class="wall wall-back"></div>
-      </div>
+      <button id="home">Return to hangar</button>
+    </main>
+    <footer>
+      <span><i></i>Systems online</span
+      ><span
+        ><svg>
+          <circle cx="12" cy="12" r="8" />
+          <ellipse
+            cx="12"
+            cy="12"
+            rx="13"
+            ry="3"
+            transform="rotate(-30 12 12)"
+          /></svg
+        ><b id="sector">Aster Prime</b><em></em
+        ><small id="number">Sector 01</small></span
+      >
+    </footer>
+    <div id="touch">
+      <div id="stick"><div></div></div>
+      <button id="jump">Jump</button><button id="boost">Boost</button
+      ><button id="fire">Fire</button>
     </div>
-    <canvas id="stars"></canvas>
-    <div class="overlay" id="overlay">
-      <h1>🚀 Nebula Cruise</h1>
-      <p class="overlay-warning">
-        ⚠️ Fast-moving, flashing visuals ahead. If you have photosensitive
-        epilepsy or get motion sick, please be careful out there.
-      </p>
-      <p class="overlay-note" id="reducedMotionNote" hidden>
-        Reduced-motion detected — starting at a gentle drift.
-      </p>
-      <button type="button"id="engage">ENGAGE HYPERDRIVE</button>
-      <p class="overlay-keys">↑ ↓ speed · M sound · F fullscreen</p>
-    </div>
-    <div class="controls">
-      <button type="button"id="soundToggle" aria-label="Toggle sound" aria-pressed="false">🔇</button>
-      <div class="speed-control">
-        <label for="speedRange">Hyperspace Speed</label>
-        <input
-          type="range"
-          id="speedRange"
-          min="1"
-          max="30"
-          value="1"
-          step="0.1" />
-      </div>
-      <select id="theme" aria-label="Galaxy theme"></select>
-      <button type="button"id="addGalaxyBtn" aria-label="Add your own galaxy" title="Add your own galaxy">＋</button>
-      <button type="button"id="fullscreenToggle" aria-label="Toggle fullscreen">⛶</button>
-    </div>
-    <div class="addgx" id="addGalaxy" hidden>
-      <div class="addgx-card addgx-card--wide">
-        <h2>Add a galaxy</h2>
-        <div class="gx-search">
-          <input type="search" id="gxSearch" placeholder="Search NASA — nebula, galaxy, Hubble…" />
-          <button type="button"id="gxSearchBtn">Search</button>
-        </div>
-        <div class="gx-chips">
-          <button type="button"class="gx-chip" data-q="nebula">Nebula</button>
-          <button type="button"class="gx-chip" data-q="galaxy">Galaxy</button>
-          <button type="button"class="gx-chip" data-q="hubble deep field">Hubble</button>
-          <button type="button"class="gx-chip" data-q="webb nebula">Webb</button>
-          <button type="button"class="gx-chip" data-q="supernova remnant">Supernova</button>
-        </div>
-        <div class="gx-results" id="gxResults" aria-live="polite"></div>
-        <div class="gx-pager" id="gxPager" hidden>
-          <button type="button" id="gxPrev" aria-label="Previous results">‹ Prev</button>
-          <span id="gxPageNum" aria-live="polite">Page 1</span>
-          <button type="button" id="gxNext" aria-label="More results">Next ›</button>
-        </div>
-        <div class="addgx-or">— or paste a link / pick a file —</div>
-        <label>Image URL
-          <input type="url" id="gxUrl" placeholder="https://…/nebula.jpg" />
-        </label>
-        <label class="addgx-file">Choose a file from your device
-          <input type="file" id="gxFile" accept="image/*" />
-        </label>
-        <p class="addgx-err" id="gxErr" hidden></p>
-        <div class="addgx-actions">
-          <button type="button"id="gxCancel">Close</button>
-          <button type="button"id="gxApply">Add by URL / file</button>
-        </div>
-      </div>
-    </div>
-    <script src="galaxies.js"></script>
-    <script src="starfield.js"></script>
-    <script src="audio.js"></script>
-    <script src="script.js"></script>
+    <dialog>
+      <form method="dialog">
+        <div class="label">Flight controls</div>
+        <p>
+          Steer toward the red markers and destroy the drones. Jump to another
+          sector anytime.
+        </p>
+        <section>Pitch & yaw <b>Mouse / Arrows</b></section>
+        <section>Throttle <b>W / S</b></section>
+        <section>Roll <b>A / D</b></section>
+        <section>Boost <b>Shift</b></section>
+        <section>Fire cannons <b>Click / Space</b></section>
+        <section>Jump sector <b>J</b></section>
+        <section>Pause / Resume <b>Esc</b></section>
+        <p>
+          On touchscreens, use the left pad to steer and the right buttons to
+          fire, boost or jump.
+        </p>
+        <button>Close</button>
+      </form>
+    </dialog>
+    <script type="module" src="/main.js"></script>
   </body>
 </html>
