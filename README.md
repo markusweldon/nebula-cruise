@@ -17,7 +17,7 @@ Run `npm run build` to generate a static site in `dist`. Run `npm run preview` t
 
 ## Pilot guide
 
-Move the mouse away from center to turn. Return it to center to fly straight. Arrow keys also steer. Use W and S for throttle, A and D for roll, Shift to boost, click or Space to fire, J to jump and Escape to pause. On touchscreens use the steering pad and action buttons. Enable sound with the speaker button.
+Move the mouse away from center to turn. Return it to center to fly straight. Arrow keys also steer. Press C or use the canopy button to switch between chase and cockpit views. The cockpit scanner shows bearing, with triangles pointing up or down to indicate relative altitude. Use W and S for throttle, A and D for roll, Shift to boost, click or Space to fire, J to jump and Escape to pause. On touchscreens use the steering pad and action buttons. Enable sound with the speaker button.
 
 Fast movement, bright flashes and camera rotation may cause discomfort.
 

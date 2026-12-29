@@ -1,3 +1,5 @@
+import { drawCockpit } from "./cockpit.js";
+let cockpit = false;
 import * as T from "three";
 import "@fontsource/orbitron/latin-900.css";
 import "@fontsource/space-grotesk/latin-600.css";
@@ -216,7 +218,13 @@ $("full").onclick = () =>
   document.fullscreenElement
     ? document.exitFullscreen()
     : document.documentElement.requestFullscreen();
+$("camera").onclick = () => {
+  cockpit = !cockpit;
+  $("camera").setAttribute("aria-pressed", cockpit);
+};
 window.onkeydown = (e) => {
+  if (state === "playing" && e.code === "KeyC" && !e.repeat)
+    $("camera").click();
   if (document.querySelector("dialog").open) return;
   if (e.code === "Space") e.preventDefault();
   if (!e.repeat && e.code === "Escape") {
@@ -449,16 +457,17 @@ function hud() {
   ctx.stroke();
   ctx.fillRect(-2, -2, 4, 4);
   for (const s of [-1, 1]) ctx.fillRect(s * 24 - 5, -1, 10, 2);
-  ctx.fillText(
-    Math.round(speed) +
-      " M/S   |   HULL " +
-      hull +
-      "%   |   " +
-      kills +
-      (kills === 1 ? " KILL" : " KILLS"),
-    0,
-    cy - 20,
-  );
+  if (!cockpit)
+    ctx.fillText(
+      Math.round(speed) +
+        " M/S   |   HULL " +
+        hull +
+        "%   |   " +
+        kills +
+        (kills === 1 ? " KILL" : " KILLS"),
+      0,
+      cy - 20,
+    );
   if (timer > 0 || warp)
     ctx.fillText(
       warp
@@ -468,6 +477,7 @@ function hud() {
       -cy * 0.57,
     );
   if (warp) {
+    ctx.save();
     const k = Math.sin((warp * Math.PI) / 2);
     for (let i = 0; i < 150; i++) {
       ctx.rotate(2.4);
@@ -480,6 +490,7 @@ function hud() {
     }
     ctx.fillStyle = "rgba(208,244,255," + Math.pow(k, 18) + ")";
     ctx.fillRect(-w, -h, w * 2, h * 2);
+    ctx.restore();
   }
   for (const e of enemies) {
     const p = e.position.clone().project(camera);
@@ -515,6 +526,7 @@ function frame(now) {
   const menu = state === "menu",
     mobile = w <= h;
   field.visible = !menu;
+  ship.visible = menu || !cockpit;
   skybox.material.uniforms.offset.value = menu
     ? mobile
       ? 0.24
@@ -533,7 +545,7 @@ function frame(now) {
     );
   } else {
     if (state === "playing") update(dt);
-    const z = mobile ? (28 * h) / w : 32;
+    const z = cockpit ? 0 : mobile ? (28 * h) / w : 32;
     camera.position
       .set(0, z * 0.244, z)
       .applyQuaternion(rot)
@@ -549,7 +561,25 @@ function frame(now) {
       18 * Math.sin((warp * Math.PI) / 2);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
-  if (state === "playing") hud();
+  if (state === "playing") {
+    if (cockpit) {
+      const inverse = rot.clone().invert();
+      drawCockpit(
+        ctx,
+        w,
+        h,
+        speed,
+        hull,
+        kills,
+        enemies.map((e) =>
+          e.position.clone().sub(pos).applyQuaternion(inverse),
+        ),
+        names[sector],
+        model.rotation.z,
+      );
+    }
+    hud();
+  }
   if (!menu || dirty) renderer.render(scene, camera);
   dirty = false;
 

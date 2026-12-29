@@ -329,3 +329,24 @@ form button {
     font-size: 9px;
   }
 }
+
+#camera {
+  display: none;
+}
+.playing #camera {
+  display: flex;
+}
+#camera[aria-pressed="true"] {
+  color: #79f6ff;
+}
+@media (pointer: coarse) and (max-aspect-ratio: 1/1) {
+  body:has(#camera[aria-pressed="true"]) #touch {
+    position: absolute;
+    inset: 0;
+    transform: translateY(-10vh);
+    pointer-events: none;
+  }
+  #touch > * {
+    pointer-events: auto;
+  }
+}
