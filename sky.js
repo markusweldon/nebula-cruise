@@ -34,7 +34,7 @@ export function sky() {
  // Integrate translucent, uneven shells along the ray through the jump corridor.
  vec3 tunnel(vec2 q){
  float time=clock;
- float flow=time*.64;
+ float flow=.56*time+.32*sin(time*2.1-2.);
  vec2 dir=q+vec2(.038*sin(time*2.),.027*cos(time*2.4));
  float radius=max(.001,length(dir));
  float angle=atan(dir.y,dir.x)/6.283185+.5;
@@ -55,7 +55,7 @@ export function sky() {
    light+=transmission*alpha*energy;
    transmission*=1.-alpha;
  }
- float exitGlow=smoothstep(2.02,2.93,time);
+ float exitGlow=smoothstep(1.92,2.67,time);
  light+=vec3(.16,.48,.95)*exp(-radius*6.)*.67;
  light+=vec3(.79,.92,1.)*exp(-radius*radius/(.00052+.14*pow(exitGlow,5.)))*(.66+exitGlow*2.);
  light+=vec3(.19,.42,.72)*exp(-abs(dir.y)*225.-radius*4.);

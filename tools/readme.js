@@ -46,6 +46,7 @@ else if (next !== doc) {
 const hash = createHash("sha256");
 for (const file of [
   "main.js",
+  "combat.js",
   "jump.js",
   "public/armor.webp",
   "public/ember.webp",

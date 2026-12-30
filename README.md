@@ -36,7 +36,7 @@ Launch with two wingmates into the twin-sun skies of Ember Reach. Cross a glacia
 
 **Atmospheric entry** &nbsp; Steer left and right during the six-second approach. The autopilot follows a smooth descent and looks ahead for ridges until the intercept prompt appears. AGL shows your height above the local terrain in meters. Ground clearance assistance keeps you airborne. The landscapes repeat beyond the local flight area. Landing and seamless orbital ascent are outside this build.
 
-**First intercept** &nbsp; In orbit, select **Launch** and hold **Space** or **Fire**. A drone starts directly ahead. Keep the red diamond near the center ring for aim assist. When the target breaks apart, follow the red arrows to find the next one.
+**First intercept** &nbsp; In orbit, select **Launch** and hold **Space** or **Fire**. A drone starts directly ahead while a second interceptor sweeps past your left wing. Keep the red diamond near the center ring for aim assist. When the target breaks apart, follow the red arrows to find the next one.
 
 | Chase camera | Cockpit |
 | :--- | :--- |
@@ -68,7 +68,7 @@ Launch with two wingmates into the twin-sun skies of Ember Reach. Cross a glacia
 
 **Touch** &nbsp; Drag the left pad to steer while holding **Fire** or **Boost** on the right. Tap the canopy icon to change cameras. The pause button opens the flight menu.
 
-**Sound** &nbsp; Use the speaker button for synthesized engine rumble, cannon pulses and the jump effect. Audio starts muted.
+**Sound** &nbsp; Launch starts the engines. Use the speaker button to mute or restore the mix. In stereo, listen for the passing interceptor on your left. Hold **Shift** for the afterburner, then release it to hear the turbines wind down.
 
 > [!CAUTION]
 > Flight includes camera roll, rapid motion and bright flashes. Pause with **Esc** or the pause button.
@@ -91,12 +91,13 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 | System | Source | How it works |
 | --- | --- | --- |
 | Simulation | [main.js](main.js) | Quaternion steering, throttle, drone pursuit, collision checks and weapon targeting |
+| Combat | [combat.js](combat.js) | Swept-wing interceptors, twin plasma cannons, muzzle glow and impact flares |
 | Airframe | [fighter.js](fighter.js) | Merged Three.js geometry, panel detailing and additive engine glow |
 | Hulls | [carrier.js](carrier.js) · [hull.js](hull.js) | Faceted carrier sections, running lights and weathered armor shared by the fleet |
 | Terrain | [surface.js](surface.js) · [terrain.py](tools/terrain.py) | Fixed terrain tiles keep ridges anchored as the camera moves. GPU displacement and predictive flight clearance sample the same elevation data. Python builds the elevation, slope and lighting maps offline with NumPy, SciPy and Pillow. |
 | Cockpit | [cockpit.js](cockpit.js) | A banking canvas overlay with live gauges and ship-relative radar |
 | Orbit | [sky.js](sky.js) | The sky shader samples the atmosphere, orbit maps and layers of gas in the jump corridor. [Jump trails](jump.js) project a star field over each exposure. |
-| Audio | [audio.js](audio.js) | Web Audio oscillators and filtered noise respond to speed, shots and jumps |
+| Audio | [audio.js](audio.js) | Web Audio mixes [seven stereo clips](public/sfx) with throttle-dependent engine pitch, directional flybys, cannon fire, hull impacts, explosions and jump cues |
 
 ### Keep this guide in sync
 
@@ -105,11 +106,11 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 
 - Run `npm run docs:sync` to regenerate the route and keyboard table from the game. Edit the surrounding prose when mechanics change.
 - Run `npm run docs:check` to detect stale controls, route data or visual captures. The production build reports drift as a warning.
-- With the production preview running, run `python tools/touch.py` to test direct planet selection, multi-touch input and pause behavior in mobile Chromium. Both tools use Python Playwright and Chromium.
+- With the production preview running, run `python tools/touch.py` to test direct planet selection, multi-touch input and pause behavior in mobile Chromium. Run `python tools/sound.py` to check audio decoding, loop playback, combat, jump and mute controls. Both tests use Python Playwright and Chromium.
 - To refresh the media, install Python Playwright, Chromium and FFmpeg. Start a fresh production preview on port 4173, then run `python tools/capture.py` in another terminal. Set `GAME_URL` for another port. The script uses a fixed seed and simulation clock for repeatable captures. Inspect the images and GIF before committing them with the updated media fingerprint.
 
 ### Credits
 
-Built by [Markus Weldon](https://github.com/markusweldon). The launch artwork, armor panels, orbital desert map and rock texture were generated for this project. The ships in flight are 3D meshes. The galaxy backdrop and engine audio grew out of the original Nebula Cruise starfield. Earth [surface](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) and [cloud](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) maps come from the Three.js examples. Orbitron and Space Grotesk are bundled through Fontsource.
+Built by [Markus Weldon](https://github.com/markusweldon). The launch artwork, armor panels, orbital desert map and rock texture were generated for this project. The ships in flight are 3D meshes. The galaxy backdrop grew out of the original Nebula Cruise starfield. The flight and combat sounds were generated with Sound and edited for the game. Earth [surface](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) and [cloud](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) maps come from the Three.js examples. Orbitron and Space Grotesk are bundled through Fontsource.
 
 [MIT license](LICENSE) &nbsp; · &nbsp; [Back to launch ↑](#nebula-cruise)

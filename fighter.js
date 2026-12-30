@@ -296,8 +296,16 @@ export function fighter() {
           depthWrite: false,
           side: T.DoubleSide,
           blending: T.AdditiveBlending,
+          uniforms: { heat: { value: 0 }, clock: { value: 0 } },
           vertexShader: `varying vec2 tex;void main(){tex=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-          fragmentShader: `varying vec2 tex;void main(){float k=pow(1.-tex.y,2.);gl_FragColor=vec4(.13,.56,1.,k*.39);}`,
+          fragmentShader: `varying vec2 tex;uniform float heat,clock;
+ void main(){
+ float z=tex.y;
+ float shock=pow(.5+.5*cos(30.*z-1.2*sin(clock*17.)),4.);
+ float wave=sin(91.*z-clock*44.+sin(tex.x*25.));
+ vec3 rgb=mix(vec3(.13,.56,1.),vec3(.45,.96,1.),heat*shock);
+ gl_FragColor=vec4(rgb,pow(1.-z,2.-heat)*(.39+heat*(.29+.36*shock+.11*wave)));
+ }`,
         }),
       );
       jet.position.copy(glow.position);

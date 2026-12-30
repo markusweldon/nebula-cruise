@@ -1,5 +1,5 @@
 import { starTrails } from "./jump.js";
-import { hullMaterial } from "./hull.js";
+import { interceptor, flare, projectile } from "./combat.js";
 import { surface } from "./surface.js";
 import { carrier } from "./carrier.js";
 import { drawCockpit } from "./cockpit.js";
@@ -8,11 +8,10 @@ import * as T from "three";
 import "@fontsource/orbitron/latin-900.css";
 import "@fontsource/space-grotesk/latin-600.css";
 import "./styles.css";
-import "./audio.js";
+import { audio } from "./audio.js";
 import { fighter } from "./fighter";
 import { sky } from "./sky";
-const $ = (id) => document.getElementById(id),
-  audio = window.EngineAudio;
+const $ = (id) => document.getElementById(id);
 const renderer = new T.WebGLRenderer({
   canvas: $("space"),
   antialias: true,
@@ -164,84 +163,26 @@ function spawn() {
   enemies.push(drone);
   field.add(drone);
 }
-const droneTemplate = buildDrone();
-function buildDrone() {
-  const drone = new T.Group();
-  function component(geo, color, x, y, z, lit = false) {
-    const item = mesh(geo, color, lit);
-    item.position.set(x, y, z);
-    drone.add(item);
-    return item;
+const droneTemplate = interceptor();
+const muzzle = new T.Group(),
+  flash = new T.PointLight(0x67eaff, 0, 17);
+flash.position.set(0, 1, -4);
+muzzle.add(flash);
+for (const side of [-1, 1]) {
+  for (const f of [flare(0x35dfff, 5), flare(0xafffff, 9, 0.063)]) {
+    f.position.set(5.65 * side, -0.14, -6.55);
+    muzzle.add(f);
   }
-  component(new T.IcosahedronGeometry(2.7, 1), 0x353a44, 0, 0, 0).scale.set(
-    1,
-    0.63,
-    1.55,
-  );
-  component(new T.BoxGeometry(3, 0.48, 1.5), 0xff4615, 0, 0, 3.5, true);
-  for (const s of [-1, 1]) {
-    const foil = component(
-      new T.ConeGeometry(2.7, 9, 4),
-      0x7c858f,
-      4 * s,
-      0,
-      -0.45,
-    );
-    foil.rotation.z = -s * 1.17;
-    foil.scale.z = 1.4;
-    for (const [r, len, z, color] of [
-      [1.1, 7, -0.4, 0x1c2128],
-      [0.86, 2, 3, 0x9e4025],
-      [0.58, 2.3, 3.25, 0xff3521],
-    ]) {
-      component(
-        new T.CylinderGeometry(r, r * 0.63, len, 10),
-        color,
-        4.45 * s,
-        0,
-        z,
-        color === 0xff3521,
-      ).rotation.x = Math.PI / 2;
-    }
-    component(
-      new T.BoxGeometry(0.36, 3.5, 3.4),
-      0x333942,
-      s * 5.67,
-      0.3,
-      -1,
-    ).rotation.z = -s * 0.65;
-  }
-  for (const s of [-1, 1]) {
-    for (let j = 0; j < 5; j++)
-      component(
-        new T.TorusGeometry(1.12, 0.075, 6, 20),
-        0x887d74,
-        4.45 * s,
-        0,
-        1.7 + j * 0.24,
-      );
-    component(new T.BoxGeometry(0.4, 0.46, 7.5), 0x2c333c, s * 2.12, -0.12, -1);
-    component(
-      new T.BoxGeometry(0.39, 0.38, 1.4),
-      0xff561e,
-      s * 2.12,
-      -0.12,
-      -4.4,
-      true,
-    );
-  }
-  for (const m of drone.children) {
-    if (m.material.isMeshBasicMaterial) continue;
-    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
-    const colors = [];
-    for (let i = 0; i < geo.attributes.position.count; i++)
-      colors.push(...m.material.color.toArray());
-    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    m.geometry = geo;
-    m.material = hullMaterial(geo, 3.4);
-  }
-  return drone;
 }
+model.add(muzzle);
+let burn = 0,
+  kick = 0;
+const pan = (p) =>
+  clamp(
+    p.clone().sub(pos).normalize().applyQuaternion(rot.clone().invert()).x,
+    -1,
+    1,
+  );
 function enterSector() {
   for (const o of [...enemies, ...shots, ...sparks]) field.remove(o);
   enemies = [];
@@ -285,6 +226,9 @@ function enterSector() {
   rocks.computeBoundingSphere();
   for (let i = 0; i < 5; i++) spawn();
   enemies[0].position.set(0, 0, -280);
+  // A flanking interceptor crosses the player's port side on the first merge.
+  enemies[1].position.set(-31, 7, -92);
+  enemies[1].userData.pass = 1.9;
 }
 function change(next) {
   state = next;
@@ -313,7 +257,11 @@ function change(next) {
   $("home").style.display = ["over", "paused"].includes(state)
     ? "flex"
     : "none";
-  audio.setSpeed(1);
+  audio.play(state === "playing");
+  if (state === "menu" || state === "over") {
+    audio.reset();
+    burn = kick = 0;
+  }
 }
 function start() {
   if (state !== "paused") {
@@ -331,6 +279,7 @@ function jump() {
     warp = jumpTime;
     descent = 0;
     aim.set(0, 0);
+    audio.boost(false);
     audio.jump();
   }
 }
@@ -444,8 +393,8 @@ for (const [id, key] of [
         "translate(" + aim.x * 38 + "px," + aim.y * 38 + "px)";
     };
 }
-const bolt = mesh(new T.BoxGeometry(0.48, 0.48, 15), 0x60ffff, true),
-  red = mesh(new T.BoxGeometry(1, 1, 9), 0xff4326, true),
+const bolt = projectile(false),
+  red = projectile(true),
   spark = mesh(new T.OctahedronGeometry(1.6), 0xff953e, true);
 function shoot(origin, dir, hostile) {
   const o = (hostile ? red : bolt).clone();
@@ -476,10 +425,19 @@ function clearance(p, dir, velocity) {
   return minimum;
 }
 function update(dt) {
+  kick = Math.max(0, kick - dt * 13);
+  const boosting = !!(
+    !warp &&
+    !descent &&
+    (held("ShiftLeft") || held("ShiftRight"))
+  );
+  audio.boost(boosting);
+  burn = T.MathUtils.damp(burn, boosting ? 1 : 0, boosting ? 8 : 4, dt);
   if (warp) {
     const prev = warp;
     if (target && !ground.ready(target) && warp <= 1.6) return;
     warp = Math.max(0, warp - dt);
+    if (prev > 0.34 && warp <= 0.34) audio.exit();
     if (prev > 1.5 && warp <= 1.5) {
       sector = target;
       enterSector();
@@ -583,6 +541,7 @@ function update(dt) {
     const normal = pos.clone().sub(sphere.center).normalize();
     pos.copy(sphere.center).addScaledVector(normal, sphere.radius + 1);
     if (damage <= 0 && speed > 10) {
+      audio.hit();
       hull -= 20;
       damage = 0.6;
     }
@@ -604,6 +563,7 @@ function update(dt) {
   if (cool <= 0 && (held("Space") || held("mouse"))) {
     cool = 0.115;
     audio.fire();
+    kick = 1;
     let dir = forward(),
       best = 0.995;
     for (const e of enemies) {
@@ -616,7 +576,13 @@ function update(dt) {
     }
     for (const s of [-1, 1])
       shoot(
-        pos.clone().add(new V(5 * s, 0, 0).applyQuaternion(rot)),
+        pos
+          .clone()
+          .add(
+            new V(5.65 * s, -0.14, -6.5)
+              .applyQuaternion(model.quaternion)
+              .applyQuaternion(rot),
+          ),
         dir.clone(),
         false,
       );
@@ -625,6 +591,20 @@ function update(dt) {
     const data = e.userData,
       delta = pos.clone().sub(e.position),
       distance = delta.length();
+    if (data.pass > 0) {
+      data.pass -= dt;
+      const velocity = new V(11, 3, 97);
+      e.lookAt(e.position.clone().add(velocity));
+      e.rotateZ(-0.52 + 0.32 * Math.sin(data.pass * 3));
+      e.position.addScaledVector(velocity, dt);
+      if (sector)
+        e.position.y = Math.max(altitudeAt(e.position) + 24, e.position.y);
+      if (distance < 60 && !data.flyby) {
+        data.flyby = true;
+        audio.pass(pan(e.position));
+      }
+      continue;
+    }
     e.lookAt(pos);
     e.rotateZ(0.5 * Math.sin(data.phase + elapsed * 1.25));
     e.position.addScaledVector(
@@ -637,6 +617,7 @@ function update(dt) {
     if (sector)
       e.position.y = Math.max(altitudeAt(e.position) + 24, e.position.y);
     if ((data.fire -= dt) < 0 && distance < 460) {
+      audio.enemy(pan(e.position), distance);
       shoot(e.position, delta, true);
       data.fire = 3 + Math.random() * 3;
     }
@@ -658,6 +639,7 @@ function update(dt) {
       return false;
     }
     if (b.hostile && near(pos) < 7) {
+      audio.hit();
       hull -= 10;
       damage = 0.38;
       b.life = 0;
@@ -665,6 +647,18 @@ function update(dt) {
     if (!b.hostile)
       for (const e of enemies)
         if (near(e.position) < 11) {
+          audio.blast(pan(e.position), pos.distanceTo(e.position));
+          for (const f of [
+            flare(0xff5a14, 125),
+            flare(0xffec9a, 53),
+            flare(0xffb859, 190, 0.055),
+          ]) {
+            f.position.copy(e.position);
+            f.userData.vel = new V();
+            f.userData.burst = true;
+            sparks.push(f);
+            field.add(f);
+          }
           for (let i = 0; i < 27; i++) {
             const f = spark.clone();
             f.position.copy(e.position);
@@ -685,7 +679,7 @@ function update(dt) {
   });
   sparks = sparks.filter((f) => {
     f.position.addScaledVector(f.userData.vel, dt);
-    f.scale.multiplyScalar(Math.exp(-dt * 4));
+    f.scale.multiplyScalar(Math.exp(-dt * (f.userData.burst ? 9 : 4)));
     if (f.scale.x > 0.05) return true;
     field.remove(f);
     return false;
@@ -814,7 +808,15 @@ function frame(now) {
     0.255,
   );
   const phase = 1 - progress;
-  trails.visible = warp > 0;
+  const punch = Math.exp(-(((phase - 0.244) / 0.042) ** 2)),
+    exit = Math.exp(-(((phase - 0.889) / 0.062) ** 2));
+  trails.visible = warp > 0 || burn > 0.01;
+  trails.material.uniforms.burn.value = warp ? 0 : burn;
+  trails.material.uniforms.travel.value = elapsed * 2.7;
+  muzzle.visible = kick > 0.01;
+  flash.intensity = kick * 230;
+  for (const f of muzzle.children) if (f.isSprite) f.material.opacity = kick;
+
   trails.material.uniforms.phase.value = phase;
   trails.material.uniforms.height.value = h;
   const reveal = descent * T.MathUtils.smoothstep(1 - progress, 0.51, 1);
@@ -846,7 +848,13 @@ function frame(now) {
   for (const child of model.children)
     if (child.userData.nozzle) {
       child.scale.z =
-        child.userData.nozzle * (1.6 + speed * 0.009 + 6 * tunnel);
+        child.userData.nozzle *
+        (1.6 +
+          speed * 0.009 +
+          8 * tunnel +
+          burn * (7 + 0.46 * Math.sin(elapsed * 61)));
+      child.material.uniforms.heat.value = Math.max(tunnel, burn);
+      child.material.uniforms.clock.value = elapsed + 3 - warp;
     }
   // Wingmates fan out and leave the flight path before weapons come online.
   escorts.forEach((mate, i) => {
@@ -873,16 +881,42 @@ function frame(now) {
   uniforms.sector.value = sector;
   field.visible = !descent && tunnel < 0.2;
   ground.update(descent < 0.71 && tunnel < 0.2 ? sector : 0, camera, pos);
-  rim.intensity = 0.84 + tunnel * 1.9;
+  rim.intensity = 0.84 + tunnel * 1.9 + burn * 1.5 + 6 * (punch + exit);
   light.intensity = (sector === 1 ? 6.6 : 5.1) * (1 - tunnel * 0.92);
   rim.color.set([0x8cbcfa, 0xffc09b, 0xa3d7ff][sector]).lerp(jumpBlue, tunnel);
 
   camera.fov =
-    55 + 9 * Math.max(0, (speed - 120) / 145) * (1 - arc) + 16 * tunnel;
+    55 +
+    9 * Math.max(0, (speed - 120) / 145) * (1 - arc) +
+    18 * tunnel +
+    9 * punch -
+    6 * exit +
+    burn * 6 +
+    kick * 0.52;
 
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   if (state === "playing") {
+    if (punch + exit > 0.001) {
+      ctx.fillStyle = "rgba(190,226,255," + (0.34 * punch + 0.49 * exit) + ")";
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (cockpit && kick) {
+      for (const x of [0, w]) {
+        const g = ctx.createRadialGradient(
+          x,
+          h * 0.65,
+          0,
+          x,
+          h * 0.65,
+          w * 0.35,
+        );
+        g.addColorStop(0, "rgba(75,217,255," + kick * 0.51 + ")");
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
     if (descent && !warp) {
       const cloud = Math.exp(-Math.pow((descent - 0.71) * 17, 2));
       const plasma = ctx.createRadialGradient(
