@@ -3,7 +3,15 @@ import { interceptor, flare, projectile } from "./combat.js";
 import { surface } from "./surface.js";
 import { carrier } from "./carrier.js";
 import { drawCockpit, radar } from "./cockpit.js";
-let cockpit = false;
+import { director, views } from "./views.js";
+const lens = director();
+let cockpit = false,
+  view = 0,
+  cruise = true,
+  clean = false,
+  craft = "Kestrel",
+  labelTimer;
+
 import * as T from "three";
 import "@fontsource/orbitron/latin-900.css";
 import "@fontsource/space-grotesk/latin-600.css";
@@ -20,8 +28,9 @@ const renderer = new T.WebGLRenderer({
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(55, 1, 0.1, 10000),
   ship = new T.Group(),
-  model = fighter(),
   skybox = sky();
+let model = fighter();
+const fleet = new Map([[craft, model]]);
 ship.add(model);
 const trails = starTrails();
 const escorts = [model.clone(), model.clone()];
@@ -175,6 +184,18 @@ for (const side of [-1, 1]) {
   }
 }
 model.add(muzzle);
+const buttons = document.querySelectorAll("#fleet button");
+for (const button of buttons)
+  button.onclick = () => {
+    craft = button.textContent.trim();
+    for (const b of buttons) b.setAttribute("aria-pressed", b === button);
+    if (!fleet.has(craft)) fleet.set(craft, fighter(craft));
+    ship.remove(model);
+    model = fleet.get(craft);
+    ship.add(model);
+    model.add(muzzle);
+  };
+
 let burn = 0,
   kick = 0;
 const pan = (p) =>
@@ -188,6 +209,8 @@ function enterSector() {
   enemies = [];
   shots = [];
   sparks = [];
+  lens.reset();
+  model.rotation.z = 0;
   pos.set(0, 0, 0);
   rot.identity();
   steeringInput = pitchInput = lift = 0;
@@ -224,6 +247,7 @@ function enterSector() {
   }
   rocks.instanceMatrix.needsUpdate = true;
   rocks.computeBoundingSphere();
+  if (cruise) return;
   for (let i = 0; i < 5; i++) spawn();
   enemies[0].position.set(0, 0, -280);
   // A flanking interceptor crosses the player's port side on the first merge.
@@ -234,6 +258,10 @@ function change(next) {
   state = next;
 
   document.body.className = state;
+  setClean(false);
+  document.body.classList.toggle("cruise", cruise);
+  $("angle").textContent = "";
+
   keys.clear();
   touchKeys.clear();
   $("stick").firstElementChild.style.transform = "";
@@ -247,7 +275,10 @@ function change(next) {
   $("intro").textContent =
     state === "menu"
       ? ""
-      : names[sector] + " / " + kills + (kills === 1 ? " kill" : " kills");
+      : names[sector] +
+        " / " +
+        craft +
+        (cruise ? " / Cruise" : " / " + kills + " kills");
   $("launch").querySelector("span").textContent =
     state === "paused"
       ? "Resume flight"
@@ -265,6 +296,8 @@ function change(next) {
 }
 function start() {
   if (state !== "paused") {
+    cruise = $("mode").value === "cruise";
+    chooseView(0, false);
     speed = 0;
     throttle = 46;
     hull = 100;
@@ -310,13 +343,30 @@ $("full").onclick = () =>
   document.fullscreenElement
     ? document.exitFullscreen()
     : document.documentElement.requestFullscreen();
-$("camera").onclick = () => {
-  cockpit = !cockpit;
-  $("camera").setAttribute("aria-pressed", cockpit);
-};
+function setClean(value) {
+  clean = value;
+  document.body.classList.toggle("clean", clean);
+}
+function chooseView(index, announce = true) {
+  view = index;
+  cockpit = view === 1;
+  lens.reset();
+  aim.set(0, 0);
+  $("camera").dataset.view = views[view];
+  $("camera").title = views[view] + " · Next view (C)";
+  clearTimeout(labelTimer);
+  if (announce) {
+    $("angle").textContent = views[view] + "   /   " + (view + 1) + " of 6";
+    labelTimer = setTimeout(() => ($("angle").textContent = ""), 1600);
+  }
+}
+$("camera").onclick = () => chooseView((view + 1) % views.length);
 window.onkeydown = (e) => {
-  if (state === "playing" && e.code === "KeyC" && !e.repeat)
-    $("camera").click();
+  if (state === "playing" && !e.repeat) {
+    if (e.code === "KeyC") $("camera").click();
+    if (/^Digit[1-6]$/.test(e.code)) chooseView(Number(e.code.slice(-1)) - 1);
+    if (e.code === "KeyH") setClean(!clean);
+  }
   if (document.querySelector("dialog").open) return;
   if (e.code === "Space") e.preventDefault();
   if (!e.repeat && e.code === "Escape") {
@@ -353,6 +403,15 @@ window.onpointermove = (e) => {
       .clampLength(0, 1);
 };
 window.onpointerdown = (e) => {
+  if (
+    state === "playing" &&
+    !e.target.closest("button, #stick") &&
+    (cruise || clean)
+  ) {
+    setClean(!clean);
+    aim.set(0, 0);
+    return;
+  }
   if (e.pointerType === "mouse" && !e.target.closest("button"))
     keys.add("mouse");
 };
@@ -540,7 +599,7 @@ function update(dt) {
     if (!sphere.containsPoint(pos)) continue;
     const normal = pos.clone().sub(sphere.center).normalize();
     pos.copy(sphere.center).addScaledVector(normal, sphere.radius + 1);
-    if (damage <= 0 && speed > 10) {
+    if (!cruise && damage <= 0 && speed > 10) {
       audio.hit();
       hull -= 20;
       damage = 0.6;
@@ -560,7 +619,7 @@ function update(dt) {
   }
   a.needsUpdate = true;
   dust.frustumCulled = false;
-  if (cool <= 0 && (held("Space") || held("mouse"))) {
+  if (!cruise && cool <= 0 && (held("Space") || held("mouse"))) {
     cool = 0.115;
     audio.fire();
     kick = 1;
@@ -825,7 +884,7 @@ function frame(now) {
   skybox.material.uniforms.offset.value = -0.45;
   light.target.position.copy(pos);
   light.position.copy(pos).add(keyVector);
-  const z = mobile ? (23 * h) / w : 25;
+  const z = (mobile ? (23 * h) / w : 25) * (craft === "Manta" ? 1.18 : 1);
   const offset = new V(-0.78 * arc, 0.246 + 0.18 * arc, 1).normalize();
   const range = T.MathUtils.lerp(z, Math.max(15.4, (18.2 * h) / w), arc);
   camera.position
@@ -894,6 +953,19 @@ function frame(now) {
     burn * 6 +
     kick * 0.52;
 
+  if (view >= 2 && !warp) {
+    lens.track(
+      camera,
+      view,
+      state === "playing" ? dt : 0,
+      pos,
+      rot,
+      speed,
+      craft === "Manta" ? 1.23 : 1,
+      (p) => (sector ? altitudeAt(p) : -Infinity),
+    );
+    trails.visible = false;
+  }
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   if (state === "playing") {
@@ -942,7 +1014,7 @@ function frame(now) {
     const contacts = (warp || descent ? [] : enemies).map((e) =>
       e.position.clone().sub(pos).applyQuaternion(inverse),
     );
-    if (cockpit) {
+    if (!clean && cockpit) {
       drawCockpit(
         ctx,
         w,
@@ -954,8 +1026,10 @@ function frame(now) {
         names[sector],
         model.rotation.z,
         elapsed,
+        craft,
+        cruise,
       );
-    } else if (!warp && !descent) {
+    } else if (!clean && !cruise && view === 0 && !warp && !descent) {
       ctx.save();
       const compact = w < 800 || matchMedia("(pointer:coarse)").matches;
       ctx.translate(
@@ -970,10 +1044,30 @@ function frame(now) {
       ctx.roundRect(-85, -43, 170, 86, 10);
       ctx.fill();
       ctx.stroke();
-      radar(ctx, contacts, elapsed);
+      radar(ctx, contacts, elapsed, craft);
       ctx.restore();
     }
-    hud();
+    if (!clean && view < 2) {
+      if (!cruise || descent || warp) hud();
+      else if (!cockpit) {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.font = "bold 12px monospace";
+        ctx.fillStyle = "#defaff";
+        ctx.shadowColor = "#031120";
+        ctx.shadowBlur = 5;
+        ctx.fillText(
+          names[sector].toUpperCase() +
+            "   /   " +
+            Math.round(speed) +
+            " M/S" +
+            (sector ? "   /   " + Math.round(altitude) + " M AGL" : ""),
+          w / 2,
+          h - 19,
+        );
+        ctx.restore();
+      }
+    }
   }
   renderer.render(scene, camera);
 

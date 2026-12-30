@@ -106,3 +106,67 @@ test("ion fire and hull impacts use separate cues over a steady ambient loop", a
     ["/sfx/hit.mp3", false],
   ]);
 });
+
+test("flyby tracks a passing ship from one world position, then changes sides", async () => {
+  const { director, views } = await import("../views.js");
+  const lens = director(),
+    camera = new T.PerspectiveCamera(55, 1.6, 0.1, 10000);
+  const position = new T.Vector3(),
+    rotation = new T.Quaternion();
+  const step = () =>
+    lens.track(
+      camera,
+      views.indexOf("Flyby"),
+      0.05,
+      position,
+      rotation,
+      46,
+      1,
+      () => -100,
+    );
+  step();
+  const anchor = camera.position.clone();
+  assert.ok(anchor.z < 0);
+  for (let frame = 1; frame <= 48; frame++) {
+    position.z -= 2.3;
+    step();
+    assert.deepEqual(camera.position, anchor);
+    assert.ok(
+      camera
+        .getWorldDirection(new T.Vector3())
+        .dot(position.clone().sub(anchor).normalize()) > 0.99,
+    );
+  }
+  assert.ok(position.z < anchor.z);
+  for (let frame = 0; frame < 60; frame++) {
+    position.z -= 2.3;
+    step();
+  }
+  assert.ok(camera.position.x * anchor.x < 0);
+});
+
+test("external views clear terrain and frame the ship on portrait displays", async () => {
+  const { director, views } = await import("../views.js");
+  for (const view of ["Orbit", "Wing", "Nose", "Flyby"]) {
+    const lens = director(),
+      camera = new T.PerspectiveCamera(55, 390 / 844, 0.1, 10000);
+    const position = new T.Vector3(0, 120, 0);
+    lens.track(
+      camera,
+      views.indexOf(view),
+      0.05,
+      position,
+      new T.Quaternion(),
+      115,
+      1.23,
+      () => 119,
+    );
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    assert.ok(camera.position.y >= 124);
+    for (const x of [-9.8, 9.8]) {
+      const point = new T.Vector3(x, 120, 3.8).project(camera);
+      assert.ok(Math.abs(point.x) < 1 && Math.abs(point.y) < 1, view);
+    }
+  }
+});

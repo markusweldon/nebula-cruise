@@ -28,6 +28,7 @@ with sync_playwright() as pw:
       };
     """)
     page.goto(os.getenv("GAME_URL", "http://localhost:4173"), wait_until="networkidle")
+    page.select_option("#mode","combat")
     page.select_option("#destination", "0")
     page.click("#launch")
     page.wait_for_function("decoded===8 && context.state==='running'")

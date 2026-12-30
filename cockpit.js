@@ -10,6 +10,8 @@ export function drawCockpit(
   sector,
   bank,
   clock,
+  craft,
+  cruise,
 ) {
   c.save();
   const x = w / 2,
@@ -145,10 +147,10 @@ export function drawCockpit(
   bezel(-90, -70, 180);
   c.save();
   c.translate(0, -20);
-  radar(c, contacts, clock);
+  radar(c, contacts, clock, craft, cruise);
   c.restore();
   print(
-    sector.toUpperCase() + "  /  " + kills + (kills === 1 ? " KILL" : " KILLS"),
+    sector.toUpperCase() + "  /  " + (cruise ? "CRUISE" : kills + " KILLS"),
     0,
     51,
     11,
@@ -158,7 +160,7 @@ export function drawCockpit(
 
 // Project contacts onto the ship's horizontal plane. Square-root range gives
 // short-range crossings room without losing the distant formation.
-export function radar(c, contacts, clock) {
+export function radar(c, contacts, clock, craft, cruise) {
   c.save();
   c.textAlign = "center";
   c.translate(-30, 0);
@@ -209,14 +211,16 @@ export function radar(c, contacts, clock) {
   c.translate(72, 0);
   c.fillStyle = "#8fedff";
   c.font = "bold 10px monospace";
-  c.fillText("KESTREL", -1, -21);
+  c.fillText(craft.toUpperCase(), -1, -21);
   c.fillStyle = "#ffa561";
   c.font = "bold 16px monospace";
   c.fillText(Number.isFinite(nearest) ? Math.round(nearest) + "m" : "—", 0, 3);
   c.fillStyle = "#aad9e0";
   c.font = "bold 10px monospace";
   c.fillText(
-    contacts.length + " HOSTILE" + (contacts.length === 1 ? "" : "S"),
+    cruise
+      ? "CRUISE"
+      : contacts.length + " HOSTILE" + (contacts.length === 1 ? "" : "S"),
     0,
     25,
   );

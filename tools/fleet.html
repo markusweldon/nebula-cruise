@@ -1,0 +1,23 @@
+<script type="module">
+  import * as T from "three";
+  import { fighter } from "../fighter.js";
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(600, 360);
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(31, 5 / 3, 0.1, 100);
+  const key = new T.DirectionalLight(0xffdeb4, 5.6);
+  key.position.set(3, 6, -1);
+  scene.add(key, new T.HemisphereLight(0xcce0ff, 0x496799, 2.8));
+  camera.position.set(0, 0, 30);
+  const ships = ["Kestrel", "Manta", "Comet"].map((n) => fighter(n));
+  T.DefaultLoadingManager.onLoad = () => {
+    window.thumbs = ships.map((model) => {
+      model.rotation.set(0.77, -0.71, -0.12);
+      model.position.y = 0.85;
+      scene.add(model);
+      renderer.render(scene, camera);
+      scene.remove(model);
+      return renderer.domElement.toDataURL("image/webp", 0.92).split(",")[1];
+    });
+  };
+</script>

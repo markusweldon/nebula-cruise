@@ -21,7 +21,7 @@
     <meta property="og:url" content="https://nebula-cruise.vercel.app/" />
     <meta
       property="og:description"
-      content="Fly through fire and ice. Chase drones across three worlds in a browser starfighter."
+      content="Fly through fire and ice. Choose a ship and cruise across three worlds in your browser."
     />
     <meta
       property="og:image"
@@ -38,7 +38,7 @@
     <meta name="twitter:title" content="Nebula Cruise" />
     <meta
       name="twitter:description"
-      content="Climb into the cockpit and hunt drones across three worlds. Play in your browser."
+      content="Choose your ship and explore three worlds from six camera angles. Play in your browser."
     />
     <meta
       name="twitter:image"
@@ -55,9 +55,9 @@
       <nav>
         <button
           id="camera"
-          aria-label="Toggle cockpit"
-          title="Toggle cockpit (C)"
-          aria-pressed="false"
+          aria-label="Cycle camera"
+          title="Cycle camera (C)"
+          data-view="Chase"
         >
           <svg viewBox="0 0 24 24">
             <path
@@ -81,17 +81,35 @@
       </nav>
     </header>
     <button id="route">Jump · Ember Reach</button>
+    <output id="angle" aria-live="polite"></output>
     <main>
       <div class="label" id="intro"></div>
       <img id="brand" src="/nebula.svg" alt="Nebula Cruise" />
       <h1 id="title"></h1>
-      <div class="launchpad">
-        <label for="destination">Launch point</label>
-        <select aria-label="Launch destination" id="destination">
-          <option value="0">Aster Prime · Orbit</option>
-          <option value="1" selected>Ember Reach · Desert</option>
-          <option value="2">Vega Drift · Ice</option>
-        </select>
+      <div id="setup">
+        <div id="fleet" role="group" aria-label="Choose spacecraft">
+          <button aria-pressed="true">
+            <img src="/fleet/kestrel.webp" alt="" />Kestrel
+          </button>
+          <button aria-pressed="false">
+            <img src="/fleet/manta.webp" alt="" />Manta
+          </button>
+          <button aria-pressed="false">
+            <img src="/fleet/comet.webp" alt="" />Comet
+          </button>
+        </div>
+        <div class="launchpad">
+          <select id="mode" aria-label="Flight mode">
+            <option value="cruise">Cruise</option>
+            <option value="combat">Combat</option>
+          </select>
+
+          <select aria-label="Launch destination" id="destination">
+            <option value="0">Aster Prime · Orbit</option>
+            <option value="1" selected>Ember Reach · Desert</option>
+            <option value="2">Vega Drift · Ice</option>
+          </select>
+        </div>
       </div>
       <div class="actions">
         <button id="launch">
@@ -135,22 +153,23 @@
       <form method="dialog">
         <div class="label">Flight controls</div>
         <p>
-          Steer toward the red markers and destroy the drones. Jump to another
-          sector anytime. Use the destination selector before launch for direct
-          atmospheric entry. Steer left or right during descent. Ground
-          clearance assistance engages near the surface.
+          Cruise freely without weapons or damage. Choose Combat in the hangar
+          to intercept drones. Change views with the canopy button. Tap empty
+          sky in Cruise to hide or restore controls.
         </p>
         <section>Pitch & yaw <b>Mouse / Arrows</b></section>
         <section>Throttle <b>W / S</b></section>
         <section>Roll <b>A / D</b></section>
         <section>Boost <b>Shift</b></section>
-        <section>Fire cannons <b>Click / Space</b></section>
-        <section>Cockpit / chase <b>C</b></section>
+        <section>Fire in Combat <b>Click / Space</b></section>
+        <section>Cycle camera <b>C</b></section>
+        <section>Chase, cockpit, orbit, wing, nose, flyby <b>1–6</b></section>
+        <section>Hide or show controls <b>H</b></section>
         <section>Jump sector <b>J</b></section>
         <section>Pause / Resume <b>Esc</b></section>
         <p>
           On touchscreens, use the left pad to steer and the right buttons to
-          fire, boost or jump.
+          boost, jump or fire in Combat.
         </p>
         <button>Close</button>
       </form>

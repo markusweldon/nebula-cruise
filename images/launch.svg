@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 86" width="1080" height="86" role="img" aria-label="Launch flight. Systems online. Aster Prime.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 86" width="1080" height="86" role="img" aria-label="Launch flight. Systems online. Ember Reach.">
 <rect width="1080" height="86" rx="5" fill="#070f1b"/>
 <path fill="#ff783b" d="M0 0H373L329 86H0Z M383 0h10l-44 86h-10z M403 0h5l-44 86h-5z"/>
 <path fill="#070f1b" d="M46 29v28l24-14z"/>
@@ -7,6 +7,6 @@
 <circle cx="463" cy="43" r="6" fill="#59ffce"/>
 <text x="484" y="49" font-size="18" fill="#c5edff">SYSTEMS ONLINE</text>
 <path stroke="#435b6a" d="M739 25v36"/>
-<text x="792" y="49" font-size="18" fill="#e3f1ff">ASTER PRIME</text>
+<text x="792" y="49" font-size="18" fill="#e3f1ff">EMBER REACH</text>
 <g transform="translate(1004 43)" stroke="#79f6ff" fill="none" stroke-width="2"><circle r="16"/><ellipse rx="26" ry="6" transform="rotate(-32)"/></g>
 </g></svg>

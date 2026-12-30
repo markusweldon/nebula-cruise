@@ -1,13 +1,16 @@
 import { hullMaterial } from "./hull.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-export function fighter() {
+export function fighter(type = "Kestrel") {
+  const manta = type === "Manta",
+    comet = type === "Comet";
+
   const group = new T.Group(),
     parts = [];
-  const white = 0x627185,
+  const white = manta ? 0xe7eeee : comet ? 0xc62431 : 0x627185,
     gray = 0x323947,
     black = 0x202834,
-    orange = 0xff772c;
+    orange = manta ? 0x00d3c8 : comet ? 0xffcf7e : 0xff772c;
   function part(g, color, x = 0, y = 0, z = 0, rx = 0, rz = 0) {
     g.rotateZ(rz).rotateX(rx).translate(x, y, z);
     if (g.index) g = g.toNonIndexed();
@@ -70,7 +73,7 @@ export function fighter() {
     } else part(g, c);
   }
   loft(white, [
-    [-8.6, 0.04, 0.03, -0.12],
+    [manta ? -5.5 : comet ? -10.3 : -8.6, 0.04, 0.03, -0.12],
     [-4.6, 0.46, 0.26, -0.08],
     [-1, 0.86, 0.51, 0],
     [1, 1, 0.56, 0],
@@ -209,99 +212,203 @@ export function fighter() {
       tube(black, s * 2.11, 0.4, z, 0.053, 0.45);
       box(black, s * 0.56, 0.62, z, 0.21, 0.15, 0.32);
     }
-    // Kestrel's split prow runs into two canted, copper-tipped stabilizers.
-    const copper = 0xff8d38;
-    loft(white, [
-      [-7.7, 0.018, 0.02, -0.28, s * 1.08],
-      [-4.2, 0.38, 0.31, -0.14, s * 1.24],
-      [-1.55, 0.68, 0.47, -0.14, s * 1.45],
-      [0.6, 0.71, 0.48, -0.12, s * 1.55],
-    ]);
-    loft(copper, [
-      [-7.55, 0.026, 0.02, -0.26, s * 1.08],
-      [-4.2, 0.095, 0.03, 0.17, s * 1.24],
-      [-2.25, 0.12, 0.023, 0.31, s * 1.36],
-    ]);
-    function blade(points, tint, offset = 0) {
-      const shape = new T.Shape(points.map(([z, y]) => new T.Vector2(z, y)));
-      const fin = new T.ExtrudeGeometry(shape, {
-        depth: 0.082,
-        bevelThickness: 0.014,
-        bevelSize: 0.012,
-        bevelSegments: 1,
-      });
-      part(
-        fin.rotateY(-Math.PI / 2).translate(0.041 + offset, 0, 0),
-        tint,
-        s * 2.38,
-        0.14,
-        0,
-        0,
-        -s * 0.55,
+    if (manta) {
+      // Broad, bent wings with swept leading edges and split trailing tips.
+      function sail(points, c, depth) {
+        const shape = new T.Shape(
+          points.map(([x, z]) => new T.Vector2(x * s, z)),
+        );
+        const skin = new T.ExtrudeGeometry(shape, {
+          depth,
+          bevelSize: 0.035,
+          bevelThickness: 0.028,
+          bevelSegments: 1,
+        });
+        part(skin.rotateX(Math.PI / 2), c, 0, 0.27, 0, 0, 0.09 * s);
+      }
+      sail(
+        [
+          [0.7, -4.1],
+          [3.6, -2.9],
+          [8.9, 1.4],
+          [9.8, 3.8],
+          [6.3, 2.4],
+          [2.2, 1.7],
+        ],
+        white,
+        0.49,
       );
-    }
-    blade(
-      [
-        [-1.7, 0],
-        [1.4, 0],
-        [4.35, 2.9],
-        [3.22, 2.9],
-      ],
-      gray,
-    );
-    blade(
-      [
-        [-1.48, 0.06],
-        [3.17, 2.72],
-        [3.94, 2.72],
-        [1.13, 0.08],
-      ],
-      white,
-      s * 0.04,
-    );
-    blade(
-      [
-        [2.19, 2.32],
-        [3.22, 2.9],
-        [4.35, 2.9],
-        [3.76, 2.32],
-      ],
-      copper,
-      s * 0.07,
-    );
-    blade(
-      [
-        [1.57, 1.97],
-        [1.82, 2.11],
-        [3.51, 2.11],
-        [3.37, 1.97],
-      ],
-      orange,
-      s * 0.07,
-    );
-    blade(
-      [
-        [2.19, 2.32],
-        [3.22, 2.9],
-        [4.35, 2.9],
-        [3.76, 2.32],
-      ],
-      copper,
-      -s * 0.07,
-    );
-    // Layered ventral winglets and recessed ion strips.
-    for (const [height, span, tint] of [
-      [-0.16, 7.18, gray],
-      [-0.12, 6.96, white],
-      [-0.08, 6.7, copper],
-    ]) {
-      const tip = span - 5;
-      loft(tint, [
-        [-0.45, 0.01, 0.01, height, s * 4.55],
-        [1.4, tip * 0.48, 0.075, height - 0.4, s * 5.34],
-        [3.75, 0.35, 0.05, height - 1.07, s * (span - 0.36)],
-        [4.85, 0.005, 0.005, height - 1.28, s * span],
+      sail(
+        [
+          [0.8, -4.13],
+          [3.62, -2.93],
+          [8.96, 1.4],
+          [8.4, 1.29],
+          [3.32, -2.47],
+        ],
+        orange,
+        0.52,
+      );
+      sail(
+        [
+          [6.35, 1.42],
+          [8.52, 2],
+          [9.42, 3.47],
+          [6.38, 2.2],
+        ],
+        gray,
+        0.51,
+      );
+      loft(white, [
+        [-4.45, 0.01, 0.01, 0, s * 0.62],
+        [-2.9, 0.75, 0.48, 0.12, s * 1.29],
+        [0.44, 1.1, 0.73, 0.1, s * 1.54],
+        [1.9, 0.77, 0.69, 0.1, s * 1.52],
       ]);
+      for (let j = 0; j < 6; j++)
+        box(
+          black,
+          s * 1.55,
+          0.79 - j * 0.026,
+          0.24 - j * 0.29,
+          0.79,
+          0.072,
+          0.13,
+        );
+    } else if (comet) {
+      // Long racing nacelles, staggered canards and twin upright rudders.
+      loft(white, [
+        [-8.2, 0.01, 0.01, -0.2, s * 2.98],
+        [-4.4, 0.31, 0.28, -0.06, s * 3.03],
+        [-1, 0.51, 0.5, 0, s * 3.16],
+        [2.48, 0.36, 0.31, 0, s * 3.16],
+        [3.7, 0.01, 0.01, 0, s * 3.14],
+      ]);
+      wing(0.49, 0.01, -5.3, 2.64, 1.5, 2.2, white);
+      wing(0.68, 0.06, -5.29, 2.38, 1.38, 0.43, orange);
+      for (const [top, tint] of [
+        [3.05, white],
+        [3.15, orange],
+      ]) {
+        const fin = new T.Shape([
+          new T.Vector2(-2, 0),
+          new T.Vector2(2.5, 0),
+          new T.Vector2(4.3, top),
+          new T.Vector2(3.52, top),
+        ]);
+        const g = new T.ExtrudeGeometry(fin, {
+          depth: tint === white ? 0.13 : 0.08,
+          bevelEnabled: false,
+        });
+        part(
+          g
+            .rotateY(-Math.PI / 2)
+            .translate(tint === white ? 0.065 : 0.04, 0, 0),
+          tint,
+          s * 3.12,
+          0,
+          0,
+          0,
+          -s * 0.12,
+        );
+      }
+      for (let j = 0; j < 9; j++)
+        tube(j % 2 ? gray : orange, s * 3.15, 0, 1.26 + j * 0.14, 0.45, 0.11);
+    } else {
+      // Kestrel's split prow runs into two canted, copper-tipped stabilizers.
+      const copper = 0xff8d38;
+      loft(white, [
+        [-7.7, 0.018, 0.02, -0.28, s * 1.08],
+        [-4.2, 0.38, 0.31, -0.14, s * 1.24],
+        [-1.55, 0.68, 0.47, -0.14, s * 1.45],
+        [0.6, 0.71, 0.48, -0.12, s * 1.55],
+      ]);
+      loft(copper, [
+        [-7.55, 0.026, 0.02, -0.26, s * 1.08],
+        [-4.2, 0.095, 0.03, 0.17, s * 1.24],
+        [-2.25, 0.12, 0.023, 0.31, s * 1.36],
+      ]);
+      function blade(points, tint, offset = 0) {
+        const shape = new T.Shape(points.map(([z, y]) => new T.Vector2(z, y)));
+        const fin = new T.ExtrudeGeometry(shape, {
+          depth: 0.082,
+          bevelThickness: 0.014,
+          bevelSize: 0.012,
+          bevelSegments: 1,
+        });
+        part(
+          fin.rotateY(-Math.PI / 2).translate(0.041 + offset, 0, 0),
+          tint,
+          s * 2.38,
+          0.14,
+          0,
+          0,
+          -s * 0.55,
+        );
+      }
+      blade(
+        [
+          [-1.7, 0],
+          [1.4, 0],
+          [4.35, 2.9],
+          [3.22, 2.9],
+        ],
+        gray,
+      );
+      blade(
+        [
+          [-1.48, 0.06],
+          [3.17, 2.72],
+          [3.94, 2.72],
+          [1.13, 0.08],
+        ],
+        white,
+        s * 0.04,
+      );
+      blade(
+        [
+          [2.19, 2.32],
+          [3.22, 2.9],
+          [4.35, 2.9],
+          [3.76, 2.32],
+        ],
+        copper,
+        s * 0.07,
+      );
+      blade(
+        [
+          [1.57, 1.97],
+          [1.82, 2.11],
+          [3.51, 2.11],
+          [3.37, 1.97],
+        ],
+        orange,
+        s * 0.07,
+      );
+      blade(
+        [
+          [2.19, 2.32],
+          [3.22, 2.9],
+          [4.35, 2.9],
+          [3.76, 2.32],
+        ],
+        copper,
+        -s * 0.07,
+      );
+      // Layered ventral winglets and recessed ion strips.
+      for (const [height, span, tint] of [
+        [-0.16, 7.18, gray],
+        [-0.12, 6.96, white],
+        [-0.08, 6.7, copper],
+      ]) {
+        const tip = span - 5;
+        loft(tint, [
+          [-0.45, 0.01, 0.01, height, s * 4.55],
+          [1.4, tip * 0.48, 0.075, height - 0.4, s * 5.34],
+          [3.75, 0.35, 0.05, height - 1.07, s * (span - 0.36)],
+          [4.85, 0.005, 0.005, height - 1.28, s * span],
+        ]);
+      }
     }
     for (const [a, b, z, len] of [
       [2.43, 0.39, 2.07, 0.77],
@@ -310,7 +417,7 @@ export function fighter() {
     ]) {
       const strip = new T.Mesh(
         new T.BoxGeometry(len, 0.054, 0.085),
-        new T.MeshBasicMaterial({ color: 0x7afaff }),
+        new T.MeshBasicMaterial({ color: comet ? 0xffac49 : 0x7afaff }),
       );
       strip.position.set(s * a, b, z);
       strip.rotation.y = -s * 0.15;

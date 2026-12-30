@@ -336,11 +336,11 @@ form button {
 .playing #camera {
   display: flex;
 }
-#camera[aria-pressed="true"] {
+#camera[data-view="Cockpit"] {
   color: #79f6ff;
 }
 @media (pointer: coarse) and (max-aspect-ratio: 1/1) {
-  body:has(#camera[aria-pressed="true"]) #touch {
+  body:has(#camera[data-view="Cockpit"]) #touch {
     position: absolute;
     inset: 0;
     transform: translateY(-10vh);
@@ -585,5 +585,122 @@ option {
     background-position:
       center,
       90% 50%;
+  }
+}
+body:not(.menu) #setup,
+.cruise #fire,
+.playing.clean :is(header, #touch, #route, #angle) {
+  display: none;
+}
+.playing.clean {
+  cursor: none;
+}
+.playing.cruise #boost {
+  right: 5vw;
+}
+#angle {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  font: 600 12px "Space Grotesk";
+  letter-spacing: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#angle:not(:empty) {
+  padding: 9px 14px;
+  background: #030b17ad;
+  border-bottom: 1px solid #ffb66a;
+}
+.menu #brand {
+  margin-bottom: min(3vh, 28px);
+}
+#fleet {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 10px;
+}
+#fleet button {
+  background: linear-gradient(160deg, #0a192de8, #070b13b8);
+  flex-direction: column;
+  height: auto;
+  gap: 0;
+  padding: 2px 1px 9px;
+  font-size: clamp(9px, 0.78vw, 12px);
+  letter-spacing: 1.5px;
+  min-width: 0;
+  color: #c7d6e6;
+}
+#fleet img {
+  display: block;
+  width: 100%;
+  height: clamp(40px, 8vh, 88px);
+  object-fit: contain;
+}
+#fleet button[aria-pressed="true"],
+#fleet button:hover {
+  color: #ffd495;
+  border-color: #ffbd71;
+  background: linear-gradient(145deg, #402518cc, #17120fe6);
+}
+.menu .launchpad {
+  gap: 6px;
+  padding: 0 0 8px;
+  margin-bottom: 14px;
+}
+.menu :is(#destination, #mode) {
+  font: 600 clamp(10px, 0.9vw, 13px) "Space Grotesk";
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 8px 0;
+  width: auto;
+  max-width: 66%;
+  cursor: pointer;
+  min-width: 0;
+}
+#mode {
+  background: transparent;
+  color: #ffc17a;
+  border: 0;
+}
+@media (max-aspect-ratio: 1.12/1) {
+  .menu main {
+    top: 70%;
+    width: min(86vw, 49vh);
+  }
+  .menu #brand {
+    max-height: 14vh;
+    margin: 0 auto 1.6vh;
+  }
+  #fleet img {
+    height: 7.4vh;
+  }
+  .menu .launchpad {
+    margin-bottom: 1.4vh;
+  }
+}
+@media (max-height: 560px) {
+  .menu #brand {
+    height: 21vh;
+    margin-bottom: 1vh;
+    object-fit: contain;
+  }
+  #fleet img {
+    height: 10vh;
+  }
+  #fleet button {
+    padding-bottom: 4px;
+  }
+  #fleet,
+  .menu .launchpad {
+    margin-bottom: 5px;
+  }
+  .menu .launchpad {
+    padding: 0;
+  }
+  .menu .actions button {
+    height: 38px;
   }
 }

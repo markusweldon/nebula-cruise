@@ -35,6 +35,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
     page.screenshot(path="images/entry.jpg",quality=93)
     page.keyboard.press("Escape")
     page.evaluate("document.querySelector('#home').click()")
+    page.select_option("#mode","combat")
     page.select_option("#destination","0")
     page.evaluate("document.querySelector('#launch').click()")
     page.keyboard.down("Space")
@@ -42,7 +43,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
         for _ in range(4):
             page.evaluate("step()")
         page.screenshot(path=f"images/{name}.jpg", quality=93)
-        page.keyboard.press("c")
+        page.keyboard.press("2" if name=="combat" else "1")
     def advance(ticks):
         page.evaluate("""n=>{
           window.skip=true
@@ -51,29 +52,43 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
           step()
         }""", ticks)
 
+    def cruise(craft,destination):
+        page.keyboard.up("Space")
+        page.keyboard.press("Escape")
+        page.evaluate("document.querySelector('#home').click()")
+        page.get_by_role("button",name=craft,exact=True).evaluate("b=>b.click()")
+        page.select_option("#mode","cruise")
+        page.select_option("#destination",str(destination))
+        page.evaluate("document.querySelector('#launch').click()")
+        assert page.locator("body.cruise").count()
+        page.keyboard.press("h")
+    cruise("Manta",0)
+    page.keyboard.press("3")
+    advance(3)
+    page.screenshot(path="images/manta.jpg",quality=93)
     page.set_viewport_size({"width": 640, "height": 360})
     page.wait_for_function("document.querySelector('#space').width === innerWidth", polling=50)
-    page.keyboard.down("Shift")
     for i in range(58):
-        if i == 3:
-            page.keyboard.press("c")
-        if i == 7:
+        if i==12:
+            page.keyboard.press("6")
+        if i==24:
             page.keyboard.press("j")
-        if i == 14:
-            page.keyboard.press("c")
+        if i==41:
+            page.keyboard.press("4")
         advance(4)
-        if i == 14:
+        if i == 31:
             page.screenshot(path="images/transit.jpg",quality=95)
         page.screenshot(path=Path(folder)/f"{i:03}.png")
-    page.keyboard.up("Shift")
-    page.keyboard.up("Space")
     page.set_viewport_size({"width": 1440, "height": 900})
     page.wait_for_function("document.querySelector('#space').width === innerWidth", polling=50)
-    advance(1)
-    advance(1)
+    advance(64)
     page.screenshot(path="images/desert.jpg",quality=93)
-    page.keyboard.press("j")
-    advance(185)
+    cruise("Comet",2)
+    page.keyboard.press("5")
+    advance(122)
+    page.screenshot(path="images/comet.jpg",quality=93)
+    page.keyboard.press("3")
+    advance(12)
     page.screenshot(path="images/glacier.jpg",quality=93)
     page.keyboard.press("j")
     advance(66)

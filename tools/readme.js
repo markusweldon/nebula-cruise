@@ -46,11 +46,17 @@ else if (next !== doc) {
 const hash = createHash("sha256");
 for (const file of [
   "main.js",
+  "views.js",
+  "public/fleet/kestrel.webp",
+  "public/fleet/manta.webp",
+  "public/fleet/comet.webp",
   "combat.js",
   "jump.js",
   "public/armor.webp",
   "public/ember.webp",
   "images/entry.jpg",
+  "images/manta.jpg",
+  "images/comet.jpg",
   "images/transit.jpg",
   "public/strata.webp",
   "public/kestrel.webp",
