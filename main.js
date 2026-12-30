@@ -1,3 +1,5 @@
+import { starTrails } from "./jump.js";
+import { hullMaterial } from "./hull.js";
 import { surface } from "./surface.js";
 import { carrier } from "./carrier.js";
 import { drawCockpit } from "./cockpit.js";
@@ -22,6 +24,12 @@ const scene = new T.Scene(),
   model = fighter(),
   skybox = sky();
 ship.add(model);
+const trails = starTrails();
+const escorts = [model.clone(), model.clone()];
+scene.add(trails, ...escorts);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFShadowMap;
+
 const ground = surface();
 scene.add(ground.mesh);
 let steeringInput = 0,
@@ -34,7 +42,21 @@ const jumpTime = 3;
 const altitudeAt = (p) => ground.height(sector, p.x, p.z);
 
 const light = new T.DirectionalLight(0xffe1c6, 4.6);
-light.position.set(6, 5, -4);
+light.castShadow = true;
+light.shadow.mapSize.set(1024, 1024);
+Object.assign(light.shadow.camera, {
+  left: -9,
+  right: 9,
+  bottom: -9,
+  top: 9,
+  near: 1,
+  far: 48,
+});
+light.shadow.normalBias = 0.018;
+light.shadow.bias = -0.0003;
+scene.add(light.target);
+const keyVector = new T.Vector3();
+const jumpBlue = new T.Color(0x398dff);
 const rim = new T.DirectionalLight(0x76bbff, 2.4);
 rim.position.set(-5, 1, 3);
 scene.add(rim);
@@ -68,18 +90,30 @@ function mesh(geometry, color, unlit = false) {
 }
 const field = new T.Group();
 scene.add(field);
-const rockGeo = new T.DodecahedronGeometry(1, 1);
+const rockGeo = new T.IcosahedronGeometry(1, 4);
 const attr = rockGeo.attributes.position;
 for (let i = 0; i < attr.count; i++) {
   const p = new V().fromBufferAttribute(attr, i);
   p.multiplyScalar(
-    0.94 + 0.19 * Math.sin(5 * p.x + 6 * p.z) * Math.cos(7 * p.y),
+    0.9 +
+      0.15 * Math.sin(5 * p.x + 6 * p.z) * Math.cos(7 * p.y) +
+      0.067 * Math.cos(p.x * 19 + p.y * 9) * Math.sin(17 * p.z),
   );
   attr.setXYZ(i, ...p.toArray());
 }
+rockGeo.computeVertexNormals();
+const regolith = new T.TextureLoader().load("/strata.webp");
+regolith.wrapS = regolith.wrapT = T.RepeatWrapping;
+regolith.repeat.set(3, 2);
 const rocks = new T.InstancedMesh(
   rockGeo,
-  new T.MeshStandardMaterial({ color: 0x55515a, flatShading: true }),
+  new T.MeshStandardMaterial({
+    color: 0x776c62,
+    map: regolith,
+    bumpMap: regolith,
+    bumpScale: 0.12,
+    roughness: 1,
+  }),
   360,
 );
 const flagship = carrier();
@@ -104,7 +138,7 @@ let enemies = [],
   shots = [],
   sparks = [],
   state = "menu",
-  sector = 0,
+  sector = 1,
   kills = 0,
   hull = 100,
   speed = 0,
@@ -177,6 +211,35 @@ function buildDrone() {
       -1,
     ).rotation.z = -s * 0.65;
   }
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 5; j++)
+      component(
+        new T.TorusGeometry(1.12, 0.075, 6, 20),
+        0x887d74,
+        4.45 * s,
+        0,
+        1.7 + j * 0.24,
+      );
+    component(new T.BoxGeometry(0.4, 0.46, 7.5), 0x2c333c, s * 2.12, -0.12, -1);
+    component(
+      new T.BoxGeometry(0.39, 0.38, 1.4),
+      0xff561e,
+      s * 2.12,
+      -0.12,
+      -4.4,
+      true,
+    );
+  }
+  for (const m of drone.children) {
+    if (m.material.isMeshBasicMaterial) continue;
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+    const colors = [];
+    for (let i = 0; i < geo.attributes.position.count; i++)
+      colors.push(...m.material.color.toArray());
+    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    m.geometry = geo;
+    m.material = hullMaterial(geo, 3.4);
+  }
   return drone;
 }
 function enterSector() {
@@ -191,7 +254,8 @@ function enterSector() {
   descent = sector ? 1 : 0;
   rocks.visible = dust.visible = !sector;
   light.color.set([0xffe1c6, 0xffc68e, 0xeaf7ff][sector]);
-  light.position.set(6, sector ? 3 : 5, sector ? -9 : -4);
+  keyVector.set(6, sector ? 4 : 5, sector ? -9 : -4).setLength(24);
+
   pos.y = sector ? 3100 : 0;
   if (sector) {
     speed = 215;
@@ -279,8 +343,8 @@ $("destination").onchange = () => {
 };
 
 $("home").onclick = () => {
-  sector = 0;
-  $("destination").value = "0";
+  sector = 1;
+  $("destination").value = "1";
   warp = 0;
   enterSector();
   change("menu");
@@ -436,10 +500,8 @@ function update(dt) {
     lift = T.MathUtils.damp(lift, Math.max(0, ahead - approach), 7, dt);
     pos.y = Math.max(altitudeAt(pos) + 25, approach + lift);
     altitude = pos.y - altitudeAt(pos);
-    rot.setFromEuler(
-      new T.Euler(-0.9 * Math.sin(descent * Math.PI * 0.76), 0, 0),
-    );
-    model.rotation.z = -steeringInput * 0.54;
+    rot.setFromEuler(new T.Euler(-0.34 * Math.sin(descent * Math.PI), 0, 0));
+    model.rotation.z = -steeringInput * 0.54 - 0.38 * Math.sin(descent * 4.8);
     audio.setSpeed(27);
     if (!descent) {
       for (const e of enemies) e.position.add(pos);
@@ -564,6 +626,7 @@ function update(dt) {
       delta = pos.clone().sub(e.position),
       distance = delta.length();
     e.lookAt(pos);
+    e.rotateZ(0.5 * Math.sin(data.phase + elapsed * 1.25));
     e.position.addScaledVector(
       delta.normalize(),
       dt * (distance > 170 ? 22 : -35),
@@ -640,6 +703,26 @@ function hud() {
   ctx.shadowColor = "#021322";
   ctx.shadowBlur = 4;
   ctx.shadowOffsetY = 1;
+  if (
+    (descent || warp) &&
+    (!(warp ? target : sector) || ground.ready(warp ? target : sector))
+  ) {
+    if (cockpit) {
+      ctx.restore();
+      return;
+    }
+    ctx.fillStyle = "#fff5e7";
+    ctx.shadowBlur = 6;
+    ctx.letterSpacing = w < 500 ? "1px" : "3px";
+    ctx.font = "600 12px Space Grotesk";
+    ctx.fillText(
+      (warp ? "JUMP  /  " : "") + names[warp ? target : sector].toUpperCase(),
+      0,
+      cy * (w < 500 ? -0.63 : 0.81),
+    );
+    ctx.restore();
+    return;
+  }
   if (sector || warp) {
     ctx.fillStyle = "#051427aa";
     if (!cockpit) ctx.fillRect(-141, cy - 36, 282, 25);
@@ -722,46 +805,86 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
-  ship.visible = !cockpit;
-  skybox.material.uniforms.offset.value = -0.45;
-  {
-    if (state === "playing") update(dt);
-    const z = cockpit ? 0 : mobile ? (28 * h) / w : 32;
-    camera.position
-      .set(0, z * 0.244, z)
-      .applyQuaternion(rot)
-      .add(pos);
-    if (sector && !warp)
-      camera.position.y = Math.max(
-        camera.position.y,
-        altitudeAt(camera.position) + 5,
-      );
-    camera.quaternion.copy(rot);
-    if (descent && !cockpit && !warp) camera.rotateX(-0.1 * descent);
-    ship.position.copy(pos);
-    ship.quaternion.copy(rot);
-  }
+  if (state === "playing") update(dt);
   const progress = warp / jumpTime;
+  $("route").disabled = !!warp;
   const tunnel = T.MathUtils.smoothstep(
     Math.min(progress, 1 - progress),
     0,
-    0.18,
+    0.255,
   );
+  const phase = 1 - progress;
+  trails.visible = warp > 0;
+  trails.material.uniforms.phase.value = phase;
+  trails.material.uniforms.height.value = h;
+  const reveal = descent * T.MathUtils.smoothstep(1 - progress, 0.51, 1);
+  const arc = T.MathUtils.smoothstep(reveal, 0.06, 1);
+  ship.visible = !cockpit;
+  skybox.material.uniforms.offset.value = -0.45;
+  light.target.position.copy(pos);
+  light.position.copy(pos).add(keyVector);
+  const z = mobile ? (23 * h) / w : 25;
+  const offset = new V(-0.78 * arc, 0.246 + 0.18 * arc, 1).normalize();
+  const range = T.MathUtils.lerp(z, Math.max(15.4, (18.2 * h) / w), arc);
+  camera.position
+    .copy(offset)
+    .multiplyScalar(cockpit ? 0 : range)
+    .applyQuaternion(rot)
+    .add(pos);
+  if (sector && !warp)
+    camera.position.y = Math.max(
+      camera.position.y,
+      altitudeAt(camera.position) + 5,
+    );
+  camera.quaternion.copy(rot);
+  if (!cockpit) {
+    camera.rotateY(Math.atan2(offset.x, offset.z));
+    camera.rotateX(-arc * 0.37);
+  }
+  ship.position.copy(pos);
+  ship.quaternion.copy(rot);
+  for (const child of model.children)
+    if (child.userData.nozzle) {
+      child.scale.z =
+        child.userData.nozzle * (1.6 + speed * 0.009 + 6 * tunnel);
+    }
+  // Wingmates fan out and leave the flight path before weapons come online.
+  escorts.forEach((mate, i) => {
+    mate.visible = descent > 0 && !warp;
+    if (!mate.visible) return;
+    const sign = i ? 1 : -1,
+      peel = 1 - T.MathUtils.smoothstep(descent, 0.04, 0.43);
+    mate.position
+      .set(
+        sign * (16 + peel * 125),
+        1 + sign * (1 + peel * 24),
+        -34 - i * 19 - 18 * descent,
+      )
+      .applyQuaternion(rot)
+      .add(pos);
+    mate.quaternion.copy(rot);
+    mate.rotateY(-sign * peel * 0.85);
+    mate.rotateZ(sign * (0.21 + peel));
+  });
   const uniforms = skybox.material.uniforms;
   uniforms.transit.value = tunnel;
   uniforms.clock.value = jumpTime - warp;
   uniforms.descent.value = descent;
   uniforms.sector.value = sector;
   field.visible = !descent && tunnel < 0.2;
-  ground.update(descent < 0.87 && tunnel < 0.2 ? sector : 0, camera, pos);
-  if (tunnel > 0) rim.intensity = 2.4 + tunnel * 8;
-  else rim.intensity = 2.4;
-  camera.fov = 55 + 12 * Math.max(0, (speed - 120) / 145) + 26 * tunnel;
+  ground.update(descent < 0.71 && tunnel < 0.2 ? sector : 0, camera, pos);
+  rim.intensity = 0.84 + tunnel * 1.9;
+  light.intensity = (sector === 1 ? 6.6 : 5.1) * (1 - tunnel * 0.92);
+  rim.color.set([0x8cbcfa, 0xffc09b, 0xa3d7ff][sector]).lerp(jumpBlue, tunnel);
+
+  camera.fov =
+    55 + 9 * Math.max(0, (speed - 120) / 145) * (1 - arc) + 16 * tunnel;
+
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   if (state === "playing") {
     if (descent && !warp) {
-      const cloud = Math.exp(-Math.pow((descent - 0.87) * 12, 2));
+      const cloud = Math.exp(-Math.pow((descent - 0.71) * 17, 2));
       const plasma = ctx.createRadialGradient(
         w / 2,
         h / 2,
@@ -773,7 +896,7 @@ function frame(now) {
       plasma.addColorStop(0, "transparent");
       plasma.addColorStop(0.8, "#ff641395");
       plasma.addColorStop(1, "#ffda71");
-      ctx.globalAlpha = Math.sin(descent * Math.PI);
+      ctx.globalAlpha = Math.sin(descent * Math.PI) * 0.55;
       ctx.fillStyle = plasma;
       ctx.fillRect(0, 0, w, h);
       ctx.globalAlpha = cloud;
@@ -790,7 +913,7 @@ function frame(now) {
         speed,
         hull,
         kills,
-        enemies.map((e) =>
+        (warp || descent ? [] : enemies).map((e) =>
           e.position.clone().sub(pos).applyQuaternion(inverse),
         ),
         names[sector],

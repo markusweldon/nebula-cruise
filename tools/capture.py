@@ -29,6 +29,13 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
     page.evaluate("document.fonts.ready")
     page.evaluate("step()")
     page.screenshot(path="images/hangar.jpg", quality=94)
+    assert page.input_value("#destination") == "1"
+    page.evaluate("document.querySelector('#launch').click()")
+    page.evaluate("step();step();step()")
+    page.screenshot(path="images/entry.jpg",quality=93)
+    page.keyboard.press("Escape")
+    page.evaluate("document.querySelector('#home').click()")
+    page.select_option("#destination","0")
     page.evaluate("document.querySelector('#launch').click()")
     page.keyboard.down("Space")
     for name in ["combat","cockpit"]:
@@ -55,6 +62,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
         if i == 14:
             page.keyboard.press("c")
         advance(4)
+        if i == 14:
+            page.screenshot(path="images/transit.jpg",quality=95)
         page.screenshot(path=Path(folder)/f"{i:03}.png")
     page.keyboard.up("Shift")
     page.keyboard.up("Space")

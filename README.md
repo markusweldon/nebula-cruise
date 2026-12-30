@@ -10,7 +10,7 @@
 
 # Nebula Cruise
 
-An arcade space fighter for the browser. Slip past a carrier in orbit, plunge through the clouds of Ember Reach and chase drones along the floor of an ice valley. Fly from the cockpit or watch the engines burn from behind the ship.
+Launch with two wingmates into the twin-sun skies of Ember Reach. Cross a glacial valley at full boost, then jump into the asteroid field above Aster Prime. Fly from the cockpit or watch the engines burn from behind the ship.
 
 **Single player** &nbsp; / &nbsp; **WebGL 2** &nbsp; / &nbsp; **Keyboard, mouse or touch**
 
@@ -23,7 +23,11 @@ An arcade space fighter for the browser. Slip past a carrier in orbit, plunge th
 
 ## Pilot guide
 
-**Choose your approach** &nbsp; Pick a destination under the title before launch. Start in orbit for the full journey, or go straight to either planet for a guided descent.
+**Choose your approach** &nbsp; Press **Launch** for a formation approach to Ember Reach. The chase camera swings behind your interceptor as the wingmates break formation. Use **Launch point** to start above Vega Drift or go straight into combat at Aster Prime.
+
+| Formation entry | Hyperspace |
+| :--- | :--- |
+| [![Interceptor banking into the desert atmosphere](images/entry.jpg)](images/entry.jpg) | [![Blue gas and trails of light in the jump corridor](images/transit.jpg)](images/transit.jpg) |
 
 | Ember Reach · Desert | Vega Drift · Ice |
 | :--- | :--- |
@@ -41,7 +45,7 @@ An arcade space fighter for the browser. Slip past a carrier in orbit, plunge th
 
 **Aster Prime** &nbsp; Look above the first wave for the Meridian-class carrier. Its illuminated bays mark the stern. The carrier is a stationary obstacle, so give the hull room when boosting.
 
-**Sector jumps** &nbsp; Jump at any time to restore your hull and keep your kills. After the last sector the route loops back to the first. Press **J** or use **Jump** to enter a three-second hyperspace tunnel. The destination loads automatically.
+**Sector jumps** &nbsp; Jump at any time to restore your hull and keep your kills. After the last sector the route loops back to the first. Press **J** or use **Jump**. Watch the stars stretch, the blue corridor form and the new world come into view. The next sector loads automatically.
 
 <!-- flight-data -->
 
@@ -88,10 +92,10 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 | --- | --- | --- |
 | Simulation | [main.js](main.js) | Quaternion steering, throttle, drone pursuit, collision checks and weapon targeting |
 | Airframe | [fighter.js](fighter.js) | Merged Three.js geometry, panel detailing and additive engine glow |
-| Hulls | [carrier.js](carrier.js) · [hull.js](hull.js) | Merged carrier sections and running lights, with procedural plating shared across both ships |
+| Hulls | [carrier.js](carrier.js) · [hull.js](hull.js) | Faceted carrier sections, running lights and weathered armor shared by the fleet |
 | Terrain | [surface.js](surface.js) · [terrain.py](tools/terrain.py) | Fixed terrain tiles keep ridges anchored as the camera moves. GPU displacement and predictive flight clearance sample the same elevation data. Python builds the elevation, slope and lighting maps offline with NumPy, SciPy and Pillow. |
 | Cockpit | [cockpit.js](cockpit.js) | A banking canvas overlay with live gauges and ship-relative radar |
-| Orbit | [sky.js](sky.js) | A fragment shader draws the atmosphere, terrain, clouds and sun along each camera ray, plus the jump tunnel and planetary skies |
+| Orbit | [sky.js](sky.js) | The sky shader samples the atmosphere, orbit maps and layers of gas in the jump corridor. [Jump trails](jump.js) project a star field over each exposure. |
 | Audio | [audio.js](audio.js) | Web Audio oscillators and filtered noise respond to speed, shots and jumps |
 
 ### Keep this guide in sync
@@ -106,6 +110,6 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 
 ### Credits
 
-Built by [Markus Weldon](https://github.com/markusweldon). The launch artwork and rock texture were generated for this project. The galaxy backdrop and engine audio grew out of the original Nebula Cruise starfield. Earth [surface](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) and [cloud](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) maps come from the Three.js examples. Orbitron and Space Grotesk are bundled through Fontsource.
+Built by [Markus Weldon](https://github.com/markusweldon). The launch artwork, armor panels, orbital desert map and rock texture were generated for this project. The ships in flight are 3D meshes. The galaxy backdrop and engine audio grew out of the original Nebula Cruise starfield. Earth [surface](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) and [cloud](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) maps come from the Three.js examples. Orbitron and Space Grotesk are bundled through Fontsource.
 
 [MIT license](LICENSE) &nbsp; · &nbsp; [Back to launch ↑](#nebula-cruise)

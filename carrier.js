@@ -34,7 +34,49 @@ export function carrier() {
     const x = -600 + i * 80,
       r = i < 5 ? 104 : i > 12 ? 62 : 79;
     bounds.push(new T.Sphere(new T.Vector3(x, 0, 0), r));
-    box(x, 0, 0, 74, r * 1.44, r * 1.82, steel);
+    // Faceted pressure hull under the recessed strip of hangars.
+    const radius = 112 - i * 3;
+    add(
+      new T.CylinderGeometry(radius + 3, radius, 79, 12).rotateZ(Math.PI / 2),
+      steel,
+      x,
+      0,
+      0,
+    );
+    for (const side of [-1, 1]) {
+      for (let panel = 0; panel < 3; panel++) {
+        const tilt = side * (0.38 + panel * 0.38);
+        for (const sign of [-1, 1]) {
+          const y = sign * Math.cos(tilt) * radius;
+          const z = Math.sin(tilt) * radius;
+          add(
+            new T.BoxGeometry(77, 6, radius * 0.39).rotateX(sign * tilt),
+            i === 4 ? rust : bone,
+            x,
+            y,
+            z,
+          );
+          add(
+            new T.BoxGeometry(54, 8, 6).rotateX(sign * tilt),
+            steel,
+            x + 5,
+            y,
+            z,
+          );
+        }
+      }
+      for (let j = 0; j < 7; j++) {
+        box(
+          x - 31 + j * 10,
+          -9,
+          side * (radius + 3),
+          7,
+          7 + (j % 3) * 4,
+          7,
+          steel,
+        );
+      }
+    }
     for (const s of [-1, 1]) {
       box(x, 0, s * r * 0.94, 76, 46, 14, dark);
       windows(x - 33, 6, s * (r * 0.94 + 8), 7);
@@ -92,6 +134,38 @@ export function carrier() {
       }
     }
   }
+  // Outboard launch rails and armor braces.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 8; i++) {
+      const x = -582 + i * 49;
+      add(
+        new T.BoxGeometry(31, 24, 104).rotateX(side * 0.61),
+        i === 3 ? rust : bone,
+        x,
+        62,
+        side * 132,
+      );
+      add(
+        new T.BoxGeometry(28, 14, 95).rotateX(-side * 0.61),
+        steel,
+        x,
+        -60,
+        side * 130,
+      );
+      box(x, 30, side * 164, 38, 8, 23, dark);
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = 100 + i * 95;
+      add(
+        new T.CylinderGeometry(4, 10, 90 + i * 4, 9),
+        dark,
+        x,
+        -88,
+        side * 23,
+      );
+      box(x, -136 - i * 2, side * 23, 4, 4, 4, rust, true);
+    }
+  }
   box(-324, 103, 0, 113, 83, 78, steel);
   box(-306, 150, 0, 176, 23, 106, dark);
   box(-305, 164, 0, 182, 9, 112, bone);
@@ -107,8 +181,8 @@ export function carrier() {
       new T.MeshBasicMaterial({ vertexColors: true }),
     ),
   );
-  group.rotation.set(0.1, 0.49, -0.13);
-  group.position.set(-215, 341, -1630);
+  group.rotation.set(0.24, 0.81, -0.19);
+  group.position.set(-100, 306, -1630);
   group.updateMatrix();
   group.userData.bounds = bounds.map((s) => s.applyMatrix4(group.matrix));
   return group;

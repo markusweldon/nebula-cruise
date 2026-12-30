@@ -4,10 +4,10 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 export function fighter() {
   const group = new T.Group(),
     parts = [];
-  const white = 0xabb6be,
+  const white = 0xeeeae1,
     gray = 0x546072,
     black = 0x202834,
-    orange = 0xff5722;
+    orange = 0xcf4820;
   function part(g, color, x = 0, y = 0, z = 0, rx = 0, rz = 0) {
     g.rotateZ(rz).rotateX(rx).translate(x, y, z);
     if (g.index) g = g.toNonIndexed();
@@ -19,10 +19,16 @@ export function fighter() {
     g.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
     parts.push(g);
   }
+  const hardware = [];
+  function alloy(g, c, x, y, z, rx = 0, rz = 0) {
+    part(g, c, x, y, z, rx, rz);
+    hardware.push(parts.pop());
+  }
   const box = (c, x, y, z, w, h, d, rz) =>
     part(new T.BoxGeometry(w, h, d), c, x, y, z, 0, rz);
   function tube(c, x, y, z, r, l, r2 = r) {
-    part(new T.CylinderGeometry(r, r2, l, 16), c, x, y, z, Math.PI / 2);
+    const add = c === black || c === gray ? alloy : part;
+    add(new T.CylinderGeometry(r, r2, l, 32), c, x, y, z, Math.PI / 2);
   }
   function loft(c, rings) {
     const v = [];
@@ -64,8 +70,8 @@ export function fighter() {
     } else part(g, c);
   }
   loft(white, [
-    [-6, 0.04, 0.03, -0.12],
-    [-4, 0.46, 0.26, -0.08],
+    [-7.3, 0.04, 0.03, -0.12],
+    [-4.6, 0.46, 0.26, -0.08],
     [-1, 0.86, 0.51, 0],
     [1, 1, 0.56, 0],
     [3, 0.7, 0.34, 0],
@@ -103,20 +109,38 @@ export function fighter() {
       if (s < 0) g.rotateY(Math.PI).scale(1, 1, -1);
       part(g, c, 0, y, 0);
     };
-    wing(0.55, 0, -2.55, 5.7, 4.1, 5.1, gray);
+    wing(0.55, 0, -2.55, 5.25, 3.68, 5.1, gray);
     wing(0.8, 0.065, -2.1, 5.2, 3.8, 4.26, white);
     wing(1.3, 0.13, -1.35, 3.1, 2.35, 3.14, gray);
     wing(1.42, 0.17, -1.04, 2.35, 1.8, 2.62, white);
-    for (let i = 0; i < 3; i++)
-      box(
-        i === 0 ? orange : black,
-        s * (4.86 + i * 0.48),
-        0.09,
-        1.82 + i * 0.22,
-        i === 0 ? 0.57 : 0.12,
-        0.05,
-        1.68 - i * 0.19,
+    // Paint follows the taper of the main wing.
+    for (const [start, end] of [
+      [0.56, 0.69],
+      [0.715, 0.75],
+    ]) {
+      const edge = (f) => 1 - 0.71 * f;
+      const w = 5.2 * (end - start);
+      const h = 4.26 * edge(start);
+      const patch = new T.Shape();
+      patch.moveTo(0, 0);
+      patch.lineTo(w, 3.8 * (end - start));
+      patch.lineTo(w, 3.8 * (end - start) + 4.26 * edge(end));
+      patch.lineTo(0, h);
+      patch.closePath();
+      const paint = new T.ShapeGeometry(patch).rotateX(Math.PI / 2);
+      part(
+        paint.scale(s, 1, 1),
+        orange,
+        s * (0.8 + start * 5.2),
+        0.116,
+        -2.1 + start * 3.8,
       );
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = 2.38 + i * 0.48;
+      box(black, s * a, -0.02, 2.62 + i * 0.038, 0.455, 0.16, 0.28);
+      box(gray, s * a, 0.07, 2.62 + i * 0.038, 0.422, 0.034, 0.22);
+    }
     const x = s * 1.48;
     tube(black, x, 0, 1, 0.66, 4, 0.56);
     for (let i = 0; i < 12; i++)
@@ -141,25 +165,64 @@ export function fighter() {
     }
     for (let j = 0; j < 6; j++)
       box(black, x, 0.724, 0.22 + j * 0.14, 0.39, 0.026, 0.077);
-    // Split swept stabilizers, forward sensor lances and armored outboard drives.
-    for (const t of [-1, 1]) {
-      const fin = new T.Shape();
-      fin.moveTo(-0.76, 0);
-      fin.lineTo(2.09, 0);
-      fin.lineTo(3.95, 1.74);
-      fin.lineTo(3.12, 1.84);
-      fin.closePath();
-      const g = new T.ExtrudeGeometry(fin, {
-        depth: 0.1,
-        bevelThickness: 0.025,
-        bevelSize: 0.025,
-        bevelSegments: 1,
-      });
-      g.rotateY(-Math.PI / 2).rotateX(t < 0 ? Math.PI : 0);
-      if (t < 0) g.rotateY(Math.PI);
-      else g.scale(1, 1.32, 1);
-      part(g, t > 0 ? gray : black, 2.27 * s, 0, 0, 0, -s * t * 0.65);
+    // Recessed turbine, concentric heat shielding and individual nozzle petals.
+    for (let j = 0; j < 28; j++) {
+      const a = (j * Math.PI) / 14,
+        radius = 0.642;
+      alloy(
+        new T.BoxGeometry(0.08, 0.115, 0.69),
+        j % 3 ? 0x544f4a : 0x878582,
+        x + radius * Math.cos(a),
+        radius * Math.sin(a),
+        3.32,
+        0,
+        a,
+      );
+      if (j % 2 === 0) {
+        tube(
+          0x776451,
+          x + 0.73 * Math.cos(a),
+          0.73 * Math.sin(a),
+          2.15,
+          0.038,
+          1.38,
+        );
+      }
     }
+    for (let j = 0; j < 8; j++) {
+      const torus = new T.TorusGeometry(0.675, 0.022, 6, 40);
+      alloy(torus, j % 2 ? 0x28292b : 0x797a78, x, 0, 2.08 + j * 0.112);
+    }
+    tube(black, x, 0, 3.55, 0.593, 0.4);
+    alloy(new T.TorusGeometry(0.55, 0.038, 8, 48), 0x83848a, x, 0, 3.75);
+    for (let i = 0; i < 5; i++) {
+      const z = 0.32 + i * 0.45;
+      alloy(
+        new T.BoxGeometry(0.19, 0.14, 0.4),
+        0x484445,
+        s * 2.28,
+        0.29,
+        z,
+        0,
+        -s * 0.38,
+      );
+      tube(black, s * 2.11, 0.4, z, 0.053, 0.45);
+      box(black, s * 0.56, 0.62, z, 0.21, 0.15, 0.32);
+    }
+    // Short dorsal vanes leave the exhaust and the armored spine visible.
+    const vane = new T.Shape();
+    vane.moveTo(-0.5, 0);
+    vane.lineTo(2.4, 0);
+    vane.lineTo(3.25, 0.98);
+    vane.lineTo(2.35, 0.96);
+    vane.closePath();
+    const fin = new T.ExtrudeGeometry(vane, {
+      depth: 0.09,
+      bevelThickness: 0.02,
+      bevelSize: 0.02,
+      bevelSegments: 1,
+    });
+    part(fin.rotateY(-Math.PI / 2), gray, s * 2.45, 0.2, 0, 0, -s * 0.68);
     const m = 5.65 * s;
     loft(gray, [
       [-4, 0.04, 0.08, -0.15, m],
@@ -193,43 +256,88 @@ export function fighter() {
     for (let j = 0; j < 7; j++)
       box(gray, s * 2.9, 0.16, 1.1 + j * 0.14, 0.58, 0.05, 0.075);
     box(black, s * 0.7, 0.2, 1.8, 0.26, 0.33, 2.1);
-    for (let i = 0; i < 2; i++) {
-      const disc = new T.Mesh(
-        new T.CircleGeometry(i ? 0.354 : 0.49, 32),
-        new T.MeshBasicMaterial({ color: i ? 0xebffff : 0x009aff }),
-      );
-      disc.position.set(x, 0, 3.43 + i * 0.01);
-      group.add(disc);
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
-    const ctx = canvas.getContext("2d"),
-      gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    ["white", "#47cfff", "#157aff88", "#125bff33", "transparent"].forEach(
-      (c, i) => gradient.addColorStop([0, 0.13, 0.29, 0.49, 1][i], c),
+    const aperture = new T.Mesh(
+      new T.CircleGeometry(0.5, 48),
+      new T.ShaderMaterial({
+        vertexShader: `varying vec2 st;void main(){st=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `varying vec2 st;void main(){
+       float r=length(st);
+       float blades=.5+.5*cos(34.*atan(st.y,st.x));
+       vec3 heat=mix(vec3(.83,.98,1.),vec3(.02,.36,.85),smoothstep(.23,.98,r));
+       heat*=1.-.52*blades*smoothstep(.65,.89,r);
+       gl_FragColor=vec4(heat+.22*exp(-abs(r-.72)*64.),1.);
+      }`,
+      }),
     );
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 128, 128);
-    const mat = new T.SpriteMaterial({
-      map: new T.CanvasTexture(canvas),
-      transparent: true,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-    });
-    const auxiliary = new T.Sprite(mat);
-    auxiliary.position.set(m, 0.08, 3.43);
-    auxiliary.scale.setScalar(1.9);
-    group.add(auxiliary);
-    for (let i = 0; i < 14; i++) {
-      let flare = new T.Sprite(mat);
-      flare.position.set(x, 0, 3.55 + i * 0.19);
-      flare.scale.setScalar(i ? 1.75 - i * 0.075 : 4);
-      flare.material = i ? mat.clone() : mat;
-      flare.material.opacity = i ? 0.52 * (1 - i / 14) : 1;
-      group.add(flare);
+    aperture.position.set(x, 0, 3.77);
+    group.add(aperture);
+    for (const [cx, cy, cz, size] of [
+      [x, 0, 3.82, 1],
+      [m, 0.08, 3.34, 0.53],
+    ]) {
+      const glow = new T.Sprite(
+        new T.SpriteMaterial({
+          map: engineHalo(),
+          opacity: 0.61,
+          transparent: true,
+          depthWrite: false,
+          blending: T.AdditiveBlending,
+        }),
+      );
+      glow.position.set(cx, cy, cz);
+      glow.scale.set(6 * size, 3 * size, 1);
+      group.add(glow);
+      const jet = new T.Mesh(
+        new T.CylinderGeometry(0.025, 0.44, 1, 24, 1, true)
+          .rotateX(Math.PI / 2)
+          .translate(0, 0, 0.5),
+        new T.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: T.DoubleSide,
+          blending: T.AdditiveBlending,
+          vertexShader: `varying vec2 tex;void main(){tex=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+          fragmentShader: `varying vec2 tex;void main(){float k=pow(1.-tex.y,2.);gl_FragColor=vec4(.13,.56,1.,k*.39);}`,
+        }),
+      );
+      jet.position.copy(glow.position);
+      jet.scale.set(size, size, 2 * size);
+      jet.userData.nozzle = size;
+      group.add(jet);
     }
   }
   const geo = mergeGeometries(parts);
-  group.add(new T.Mesh(geo, hullMaterial(geo, 3.2)));
+  const armor = new T.Mesh(geo, hullMaterial(geo, 2.6));
+  const metal = new T.Mesh(
+    mergeGeometries(hardware),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.39,
+      metalness: 0.61,
+      side: T.DoubleSide,
+    }),
+  );
+  for (const m of [armor, metal]) {
+    m.castShadow = m.receiveShadow = true;
+    group.add(m);
+  }
   return group;
+}
+
+let halo;
+function engineHalo() {
+  if (halo) return halo;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const context = c.getContext("2d");
+  const g = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "#9aecff");
+  g.addColorStop(0.24, "#1d9cff9c");
+  g.addColorStop(1, "#006aff00");
+  context.fillStyle = g;
+  context.fillRect(0, 0, 128, 128);
+  context.fillStyle = "#63d5ff70";
+  context.fillRect(8, 63, 112, 2);
+  halo = new T.CanvasTexture(c);
+  return halo;
 }
