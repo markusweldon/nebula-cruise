@@ -9,7 +9,16 @@ let ctx,
   boosting = false,
   speed = 1,
   jumping = false;
-const names = ["drive", "boost", "ignition", "cannon", "jump", "blast", "hit"];
+const names = [
+  "drift",
+  "drive",
+  "boost",
+  "ignition",
+  "ion",
+  "jump",
+  "blast",
+  "hit",
+];
 const files = names.map(async (name) => {
   try {
     const response = await fetch("/sfx/" + name + ".mp3");
@@ -40,6 +49,11 @@ function mix() {
   if (!ctx) return;
   const n = Math.min(1, speed / 28);
   for (const [name, { source, gain }] of Object.entries(loops)) {
+    if (name === "drift") {
+      // Continuous cabin soundscape independent of speed, including jump transit.
+      gain.gain.setTargetAtTime(jumping ? 0.18 : 0.35, ctx.currentTime, 0.28);
+      continue;
+    }
     const burn = name === "boost";
     gain.gain.setTargetAtTime(
       jumping ? 0.045 : burn ? (boosting ? 0.86 : 0) : 0.32 + 0.39 * n,
@@ -76,7 +90,7 @@ function sync() {
       if (!data) return;
       try {
         clips[name] = await ctx.decodeAudioData(data);
-        if (name === "drive" || name === "boost") {
+        if (["drive", "boost", "drift"].includes(name)) {
           loops[name] = voice(name, 0, 1, 0, true);
           mix();
         }
@@ -133,11 +147,10 @@ export const audio = {
     );
   },
   fire() {
-    voice("hit", 0.24, 1.82);
     voice(
-      "cannon",
-      0.54,
-      0.92 + Math.random() * 0.2,
+      "ion",
+      0.68,
+      0.73 + Math.random() * 0.15,
       Math.random() * 0.32 - 0.16,
     );
   },
@@ -145,7 +158,7 @@ export const audio = {
     voice("hit", 0.85, 0.78 + Math.random() * 0.35);
   },
   enemy(pan, distance) {
-    voice("cannon", 0.32 / (1 + distance / 210), 1.48, pan);
+    voice("ion", 0.44 / (1 + distance / 210), 1.24, pan);
   },
   blast(pan, distance) {
     voice(

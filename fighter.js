@@ -4,10 +4,10 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 export function fighter() {
   const group = new T.Group(),
     parts = [];
-  const white = 0xeeeae1,
-    gray = 0x546072,
+  const white = 0x627185,
+    gray = 0x323947,
     black = 0x202834,
-    orange = 0xcf4820;
+    orange = 0xff772c;
   function part(g, color, x = 0, y = 0, z = 0, rx = 0, rz = 0) {
     g.rotateZ(rz).rotateX(rx).translate(x, y, z);
     if (g.index) g = g.toNonIndexed();
@@ -70,7 +70,7 @@ export function fighter() {
     } else part(g, c);
   }
   loft(white, [
-    [-7.3, 0.04, 0.03, -0.12],
+    [-8.6, 0.04, 0.03, -0.12],
     [-4.6, 0.46, 0.26, -0.08],
     [-1, 0.86, 0.51, 0],
     [1, 1, 0.56, 0],
@@ -209,20 +209,113 @@ export function fighter() {
       tube(black, s * 2.11, 0.4, z, 0.053, 0.45);
       box(black, s * 0.56, 0.62, z, 0.21, 0.15, 0.32);
     }
-    // Short dorsal vanes leave the exhaust and the armored spine visible.
-    const vane = new T.Shape();
-    vane.moveTo(-0.5, 0);
-    vane.lineTo(2.4, 0);
-    vane.lineTo(3.25, 0.98);
-    vane.lineTo(2.35, 0.96);
-    vane.closePath();
-    const fin = new T.ExtrudeGeometry(vane, {
-      depth: 0.09,
-      bevelThickness: 0.02,
-      bevelSize: 0.02,
-      bevelSegments: 1,
-    });
-    part(fin.rotateY(-Math.PI / 2), gray, s * 2.45, 0.2, 0, 0, -s * 0.68);
+    // Kestrel's split prow runs into two canted, copper-tipped stabilizers.
+    const copper = 0xff8d38;
+    loft(white, [
+      [-7.7, 0.018, 0.02, -0.28, s * 1.08],
+      [-4.2, 0.38, 0.31, -0.14, s * 1.24],
+      [-1.55, 0.68, 0.47, -0.14, s * 1.45],
+      [0.6, 0.71, 0.48, -0.12, s * 1.55],
+    ]);
+    loft(copper, [
+      [-7.55, 0.026, 0.02, -0.26, s * 1.08],
+      [-4.2, 0.095, 0.03, 0.17, s * 1.24],
+      [-2.25, 0.12, 0.023, 0.31, s * 1.36],
+    ]);
+    function blade(points, tint, offset = 0) {
+      const shape = new T.Shape(points.map(([z, y]) => new T.Vector2(z, y)));
+      const fin = new T.ExtrudeGeometry(shape, {
+        depth: 0.082,
+        bevelThickness: 0.014,
+        bevelSize: 0.012,
+        bevelSegments: 1,
+      });
+      part(
+        fin.rotateY(-Math.PI / 2).translate(0.041 + offset, 0, 0),
+        tint,
+        s * 2.38,
+        0.14,
+        0,
+        0,
+        -s * 0.55,
+      );
+    }
+    blade(
+      [
+        [-1.7, 0],
+        [1.4, 0],
+        [4.35, 2.9],
+        [3.22, 2.9],
+      ],
+      gray,
+    );
+    blade(
+      [
+        [-1.48, 0.06],
+        [3.17, 2.72],
+        [3.94, 2.72],
+        [1.13, 0.08],
+      ],
+      white,
+      s * 0.04,
+    );
+    blade(
+      [
+        [2.19, 2.32],
+        [3.22, 2.9],
+        [4.35, 2.9],
+        [3.76, 2.32],
+      ],
+      copper,
+      s * 0.07,
+    );
+    blade(
+      [
+        [1.57, 1.97],
+        [1.82, 2.11],
+        [3.51, 2.11],
+        [3.37, 1.97],
+      ],
+      orange,
+      s * 0.07,
+    );
+    blade(
+      [
+        [2.19, 2.32],
+        [3.22, 2.9],
+        [4.35, 2.9],
+        [3.76, 2.32],
+      ],
+      copper,
+      -s * 0.07,
+    );
+    // Layered ventral winglets and recessed ion strips.
+    for (const [height, span, tint] of [
+      [-0.16, 7.18, gray],
+      [-0.12, 6.96, white],
+      [-0.08, 6.7, copper],
+    ]) {
+      const tip = span - 5;
+      loft(tint, [
+        [-0.45, 0.01, 0.01, height, s * 4.55],
+        [1.4, tip * 0.48, 0.075, height - 0.4, s * 5.34],
+        [3.75, 0.35, 0.05, height - 1.07, s * (span - 0.36)],
+        [4.85, 0.005, 0.005, height - 1.28, s * span],
+      ]);
+    }
+    for (const [a, b, z, len] of [
+      [2.43, 0.39, 2.07, 0.77],
+      [3.69, 0.25, 2.3, 1.4],
+      [1.0, 0.58, 1.5, 0.78],
+    ]) {
+      const strip = new T.Mesh(
+        new T.BoxGeometry(len, 0.054, 0.085),
+        new T.MeshBasicMaterial({ color: 0x7afaff }),
+      );
+      strip.position.set(s * a, b, z);
+      strip.rotation.y = -s * 0.15;
+      group.add(strip);
+    }
     const m = 5.65 * s;
     loft(gray, [
       [-4, 0.04, 0.08, -0.15, m],

@@ -53,3 +53,56 @@ test("social crawlers see the title and a public card without JavaScript", () =>
   assert.equal(jpeg.readUInt16BE(sof + 5), 630);
   assert.equal(jpeg.readUInt16BE(sof + 7), 1200);
 });
+
+test("ion fire and hull impacts use separate cues over a steady ambient loop", async (t) => {
+  const played = [];
+  const node = () => ({
+    connect: (n) => n,
+    gain: { setTargetAtTime() {} },
+    playbackRate: { setTargetAtTime() {} },
+    pan: {},
+    start() {
+      played.push([this.buffer, this.loop]);
+    },
+  });
+  class Context {
+    createGain = node;
+    createStereoPanner = node;
+    createBufferSource = node;
+    createDynamicsCompressor() {
+      return {
+        ...node(),
+        threshold: {},
+        knee: {},
+        ratio: {},
+        attack: {},
+        release: {},
+      };
+    }
+    async decodeAudioData(url) {
+      return url;
+    }
+    resume() {}
+  }
+  t.mock.method(globalThis, "fetch", async (url) => ({
+    ok: readFileSync("public" + url).length > 0,
+    arrayBuffer: async () => url,
+  }));
+  globalThis.window = { AudioContext: Context };
+  t.after(() => {
+    delete globalThis.window;
+  });
+  const { audio } = await import("../audio.js");
+  audio.play(true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(played.some(([url, loop]) => url === "/sfx/drift.mp3" && loop));
+  played.length = 0;
+  audio.fire();
+  audio.enemy(0, 100);
+  audio.hit();
+  assert.deepEqual(played, [
+    ["/sfx/ion.mp3", false],
+    ["/sfx/ion.mp3", false],
+    ["/sfx/hit.mp3", false],
+  ]);
+});

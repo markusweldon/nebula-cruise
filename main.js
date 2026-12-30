@@ -2,7 +2,7 @@ import { starTrails } from "./jump.js";
 import { interceptor, flare, projectile } from "./combat.js";
 import { surface } from "./surface.js";
 import { carrier } from "./carrier.js";
-import { drawCockpit } from "./cockpit.js";
+import { drawCockpit, radar } from "./cockpit.js";
 let cockpit = false;
 import * as T from "three";
 import "@fontsource/orbitron/latin-900.css";
@@ -938,8 +938,11 @@ function frame(now) {
       ctx.fillRect(0, 0, w, h);
       ctx.globalAlpha = 1;
     }
+    const inverse = rot.clone().invert();
+    const contacts = (warp || descent ? [] : enemies).map((e) =>
+      e.position.clone().sub(pos).applyQuaternion(inverse),
+    );
     if (cockpit) {
-      const inverse = rot.clone().invert();
       drawCockpit(
         ctx,
         w,
@@ -947,12 +950,28 @@ function frame(now) {
         speed,
         hull,
         kills,
-        (warp || descent ? [] : enemies).map((e) =>
-          e.position.clone().sub(pos).applyQuaternion(inverse),
-        ),
+        contacts,
         names[sector],
         model.rotation.z,
+        elapsed,
       );
+    } else if (!warp && !descent) {
+      ctx.save();
+      const compact = w < 800 || matchMedia("(pointer:coarse)").matches;
+      ctx.translate(
+        compact ? w - 72 : 124,
+        compact ? Math.max(104, h * 0.05 + 84) : h - 81,
+      );
+      const scale = compact ? 0.77 : 1.26;
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "#020d17ce";
+      ctx.strokeStyle = "#55878f";
+      ctx.beginPath();
+      ctx.roundRect(-85, -43, 170, 86, 10);
+      ctx.fill();
+      ctx.stroke();
+      radar(ctx, contacts, elapsed);
+      ctx.restore();
     }
     hud();
   }

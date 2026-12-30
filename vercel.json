@@ -1,1 +1,8 @@
-{"framework":"vite","buildCommand":"npm run build","outputDirectory":"dist"}
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/nebula-cruise-horizon.jpg", "destination": "/nebula-cruise-kestrel.jpg" }
+  ]
+}

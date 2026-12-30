@@ -1,4 +1,4 @@
-<a href="https://nebula-cruise.vercel.app/"><img src="images/hangar.jpg" width="100%" alt="Nebula Cruise — launch an interceptor above the sunlit edge of Aster Prime"></a>
+<a href="https://nebula-cruise.vercel.app/"><img src="images/hangar.jpg" width="100%" alt="Nebula Cruise — fly the Kestrel above the twin suns of Ember Reach"></a>
 
 <div align="center">
 
@@ -10,7 +10,7 @@
 
 # Nebula Cruise
 
-Launch with two wingmates into the twin-sun skies of Ember Reach. Cross a glacial valley at full boost, then jump into the asteroid field above Aster Prime. Fly from the cockpit or watch the engines burn from behind the ship.
+Fly the **Kestrel**, a split-prow fighter with copper-tipped fins and twin ion cannons. Launch with two wingmates into the twin-sun skies of Ember Reach. Cross a glacial valley at full boost, then jump into the asteroid field above Aster Prime. Fly from the cockpit or watch the engines burn from behind the ship.
 
 **Single player** &nbsp; / &nbsp; **WebGL 2** &nbsp; / &nbsp; **Keyboard, mouse or touch**
 
@@ -68,7 +68,9 @@ Launch with two wingmates into the twin-sun skies of Ember Reach. Cross a glacia
 
 **Touch** &nbsp; Drag the left pad to steer while holding **Fire** or **Boost** on the right. Tap the canopy icon to change cameras. The pause button opens the flight menu.
 
-**Sound** &nbsp; Launch starts the engines. Use the speaker button to mute or restore the mix. In stereo, listen for the passing interceptor on your left. Hold **Shift** for the afterburner, then release it to hear the turbines wind down.
+**Radar** &nbsp; Your nose points up on the scope. Red triangles point up for contacts above you and down for contacts below you. The amber circle marks the nearest hostile, with its range in meters on the right. The outer ring represents 800 m. More distant contacts stay at the edge.
+
+**Sound** &nbsp; Launch starts the engines and a continuous deep-space ambience. Even at zero throttle you can hear the cabin resonate. Use the speaker button to mute or restore the mix. In stereo, listen for the passing interceptor on your left. Hold **Shift** for the afterburner, then release it to hear the turbines wind down.
 
 > [!CAUTION]
 > Flight includes camera roll, rapid motion and bright flashes. Pause with **Esc** or the pause button.
@@ -91,18 +93,18 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 | System | Source | How it works |
 | --- | --- | --- |
 | Simulation | [main.js](main.js) | Quaternion steering, throttle, drone pursuit, collision checks and weapon targeting |
-| Combat | [combat.js](combat.js) | Swept-wing interceptors, twin plasma cannons, muzzle glow and impact flares |
+| Combat | [combat.js](combat.js) | Swept-wing interceptors, twin ion cannons, muzzle glow and impact flares |
 | Airframe | [fighter.js](fighter.js) | Merged Three.js geometry, panel detailing and additive engine glow |
 | Hulls | [carrier.js](carrier.js) · [hull.js](hull.js) | Faceted carrier sections, running lights and weathered armor shared by the fleet |
 | Terrain | [surface.js](surface.js) · [terrain.py](tools/terrain.py) | Fixed terrain tiles keep ridges anchored as the camera moves. GPU displacement and predictive flight clearance sample the same elevation data. Python builds the elevation, slope and lighting maps offline with NumPy, SciPy and Pillow. |
 | Cockpit | [cockpit.js](cockpit.js) | A banking canvas overlay with live gauges and ship-relative radar |
 | Orbit | [sky.js](sky.js) | The sky shader samples the atmosphere, orbit maps and layers of gas in the jump corridor. [Jump trails](jump.js) project a star field over each exposure. |
-| Audio | [audio.js](audio.js) | Web Audio mixes [seven stereo clips](public/sfx) with throttle-dependent engine pitch, directional flybys, cannon fire, hull impacts, explosions and jump cues |
+| Audio | [audio.js](audio.js) | Web Audio mixes [eight stereo clips](public/sfx) with throttle-dependent engine pitch, a continuous ambient layer, directional flybys, synthesized ion pulses, hull impacts, explosions and jump cues |
 
 ### Keep this guide in sync
 
-- Run `node --test tools/check-flight.js` to check terrain stability across tile boundaries and validate the social card.
-- After changing the title art, run `python tools/card.py` against the local preview to regenerate the [1200 × 630 share image](public/nebula-cruise-horizon.jpg) before refreshing the captures.
+- Run `node --test tools/check-flight.js` to check terrain stability across tile boundaries and validate the social card and weapon sound routing.
+- After changing the title art, run `python tools/card.py` against the local preview to regenerate the [1200 × 630 share image](public/nebula-cruise-kestrel.jpg) before refreshing the captures.
 
 - Run `npm run docs:sync` to regenerate the route and keyboard table from the game. Edit the surrounding prose when mechanics change.
 - Run `npm run docs:check` to detect stale controls, route data or visual captures. The production build reports drift as a warning.
@@ -111,6 +113,6 @@ Open the URL printed by Vite. To test the production bundle, run `npm run build`
 
 ### Credits
 
-Built by [Markus Weldon](https://github.com/markusweldon). The launch artwork, armor panels, orbital desert map and rock texture were generated for this project. The ships in flight are 3D meshes. The galaxy backdrop grew out of the original Nebula Cruise starfield. The flight and combat sounds were generated with Sound and edited for the game. Earth [surface](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) and [cloud](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) maps come from the Three.js examples. Orbitron and Space Grotesk are bundled through Fontsource.
+Built by [Markus Weldon](https://github.com/markusweldon). The launch artwork, armor panels, orbital desert map and rock texture were generated for this project. The ships in flight are 3D meshes. The galaxy backdrop grew out of the original Nebula Cruise starfield. The launch art uses a render of the playable Kestrel as its reference. The ion pulse uses frequency modulation. The other flight and combat sounds were generated with Sound and edited for the game. Earth [surface](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) and [cloud](https://threejs.org/examples/textures/planets/earth_clouds_1024.png) maps come from the Three.js examples. Orbitron and Space Grotesk are bundled through Fontsource.
 
 [MIT license](LICENSE) &nbsp; · &nbsp; [Back to launch ↑](#nebula-cruise)

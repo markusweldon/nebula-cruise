@@ -9,6 +9,7 @@ export function drawCockpit(
   contacts,
   sector,
   bank,
+  clock,
 ) {
   c.save();
   const x = w / 2,
@@ -142,31 +143,82 @@ export function drawCockpit(
     c.restore();
   }
   bezel(-90, -70, 180);
-  c.strokeStyle = "#267987";
-  c.lineWidth = 1;
-  for (const r of [16, 34]) {
-    c.beginPath();
-    c.arc(0, -20, r, 0, 7);
-    c.stroke();
-  }
-  print("▲", 0, -16, 12);
-  for (const { x, y, z } of contacts) {
-    const distance = Math.hypot(x, y, z);
-    const bearing = Math.atan2(x, -z),
-      r = Math.min(35, distance * 0.078);
-    print(
-      y > 0 ? "▴" : "▾",
-      Math.sin(bearing) * r,
-      -16 - Math.cos(bearing) * r,
-      14,
-      "#ff684e",
-    );
-  }
+  c.save();
+  c.translate(0, -20);
+  radar(c, contacts, clock);
+  c.restore();
   print(
     sector.toUpperCase() + "  /  " + kills + (kills === 1 ? " KILL" : " KILLS"),
     0,
     51,
     11,
+  );
+  c.restore();
+}
+
+// Project contacts onto the ship's horizontal plane. Square-root range gives
+// short-range crossings room without losing the distant formation.
+export function radar(c, contacts, clock) {
+  c.save();
+  c.textAlign = "center";
+  c.translate(-30, 0);
+  const ring = (r, start = 0, end = Math.PI * 2) => {
+    c.beginPath();
+    c.arc(0, 0, r, start, end);
+    c.stroke();
+  };
+  c.lineWidth = 0.9;
+  c.strokeStyle = "#307183";
+  for (const r of [13, 25, 37]) ring(r);
+  for (let i = 0; i < 36; i++) {
+    c.rotate(Math.PI / 18);
+    c.fillStyle = i % 3 ? "#4c899d" : "#b1faff";
+    c.fillRect(-0.55, 32 + (i % 3 ? 2 : 0), 1, i % 3 ? 2 : 4);
+  }
+  c.save();
+  c.rotate(clock * 2);
+  for (let i = 1; i <= 18; i++) {
+    c.fillStyle = "rgba(45,193,243," + (0.09 - i * 0.004) + ")";
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.arc(0, 0, 36, -i * 0.066, 0);
+    c.fill();
+  }
+  c.restore();
+  c.fillStyle = "#b9ffff";
+  c.fill(new Path2D("M0 -7 L2 0 L7 5 L2 3 L0 5 L-2 3 L-7 5 L-2 0Z"));
+  let nearest = Infinity;
+  for (const { x, y, z } of contacts)
+    nearest = Math.min(nearest, Math.hypot(x, y, z));
+  for (const { x, y, z } of contacts) {
+    const distance = Math.hypot(x, y, z),
+      bearing = Math.atan2(x, -z);
+    const radius = Math.max(9, Math.min(34, 34 * Math.sqrt(distance / 800)));
+    c.save();
+    c.translate(radius * Math.sin(bearing), -radius * Math.cos(bearing));
+    c.fillStyle = "#ff6849";
+    c.shadowColor = "#ff3a0d";
+    c.shadowBlur = 5;
+    c.fill(new Path2D(y >= 0 ? "M0 -4L4 3L-4 3Z" : "M0 4L4 -3L-4 -3Z"));
+    if (distance === nearest) {
+      c.strokeStyle = "#ffcf85";
+      ring(5.6);
+    }
+    c.restore();
+  }
+  c.translate(72, 0);
+  c.fillStyle = "#8fedff";
+  c.font = "bold 10px monospace";
+  c.fillText("KESTREL", -1, -21);
+  c.fillStyle = "#ffa561";
+  c.font = "bold 16px monospace";
+  c.fillText(Number.isFinite(nearest) ? Math.round(nearest) + "m" : "—", 0, 3);
+  c.fillStyle = "#aad9e0";
+  c.font = "bold 10px monospace";
+  c.fillText(
+    contacts.length + " HOSTILE" + (contacts.length === 1 ? "" : "S"),
+    0,
+    25,
   );
   c.restore();
 }

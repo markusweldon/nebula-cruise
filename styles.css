@@ -438,7 +438,7 @@ body {
   inset: 0;
   background:
     linear-gradient(90deg, #02040a77, #02040a55 34%, transparent 53%),
-    url("/horizon.webp") 50% 48%/100% auto no-repeat;
+    url("/kestrel.webp") 50% 48%/100% auto no-repeat;
   mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent);
 }
 .menu main {
