@@ -14,5 +14,5 @@ with sync_playwright() as pw:
       .menu #poster {mask-image:none;background-size:auto,cover;background-position:center}
     """)
     page.evaluate("document.querySelector('#brand').decode()")
-    page.screenshot(path="public/nebula-cruise-kestrel.jpg",quality=94)
+    page.screenshot(path="public/nebula-cruise-vesper.jpg",quality=94)
     browser.close()

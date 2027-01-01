@@ -20,7 +20,7 @@ const table = rows
       " |",
   )
   .join("\n");
-const route = JSON.parse(sectors[1])
+const route = JSON.parse(sectors[1].replace(/,\s*\]$/, "]"))
   .map((s, i) => "**0" + (i + 1) + "** · " + s)
   .join(" &nbsp; → &nbsp; ");
 const start = "<!-- flight-data -->",
@@ -48,6 +48,7 @@ for (const file of [
   "main.js",
   "views.js",
   "public/fleet/kestrel.webp",
+  "public/fleet/vesper.webp",
   "public/fleet/manta.webp",
   "public/fleet/comet.webp",
   "combat.js",
@@ -55,19 +56,26 @@ for (const file of [
   "public/armor.webp",
   "public/ember.webp",
   "images/entry.jpg",
+  "images/azure.jpg",
+  "images/orbit.jpg",
+  "images/cinder.jpg",
+  "images/kestrel.jpg",
   "images/manta.jpg",
   "images/comet.jpg",
   "images/transit.jpg",
   "public/strata.webp",
-  "public/kestrel.webp",
+  "public/vesper.webp",
   "public/nebula.svg",
   "public/insignia.svg",
-  "public/nebula-cruise-kestrel.jpg",
+  "public/nebula-cruise-vesper.jpg",
   "index.html",
   "styles.css",
   "sky.js",
   "surface.js",
   "public/sand.png",
+  "public/aster.png",
+  "public/tide.png",
+  "public/rift.png",
   "public/cirrus.png",
   "public/ice.png",
   "images/desert.jpg",

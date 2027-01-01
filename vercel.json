@@ -3,6 +3,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/nebula-cruise-horizon.jpg", "destination": "/nebula-cruise-kestrel.jpg" }
+    { "source": "/nebula-cruise-horizon.jpg", "destination": "/nebula-cruise-vesper.jpg" },
+    { "source": "/nebula-cruise-kestrel.jpg", "destination": "/nebula-cruise-vesper.jpg" }
   ]
 }

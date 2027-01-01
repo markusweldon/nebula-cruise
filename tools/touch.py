@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     """)
     page.goto(os.getenv("GAME_URL", "http://localhost:4173"), wait_until="networkidle")
     assert page.input_value("#mode")=="cruise"
-    page.tap("#fleet button:nth-child(2)")
+    page.tap("#fleet button:nth-child(3)")
     page.select_option("#destination","0")
     page.tap("#launch")
     assert page.is_hidden("#fire")

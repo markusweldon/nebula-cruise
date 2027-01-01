@@ -31,7 +31,7 @@ test("terrain grid is stationary through camera movement and tile recycling", (t
     [1700, -1300],
   ])
     assert.deepEqual(sample(x, z), fixed);
-  ground.update(0, camera, camera.position);
+  ground.update(null, camera, camera.position);
   assert.equal(ground.mesh.visible, false);
 });
 
@@ -169,4 +169,34 @@ test("external views clear terrain and frame the ship on portrait displays", asy
       assert.ok(Math.abs(point.x) < 1 && Math.abs(point.y) < 1, view);
     }
   }
+});
+
+test("all five launch sites have terrain out to 12 km and a matching route", (t) => {
+  const html = readFileSync("index.html", "utf8");
+  const options = [...html.matchAll(/<option value="(\d+)"[^>]*>([^·]+) ·/g)];
+  assert.equal(options.length, 5);
+  const names = JSON.parse(
+    readFileSync("main.js", "utf8")
+      .match(/const names = (\[[^\]]+\])/)[1]
+      .replace(/,\s*\]$/, "]"),
+  );
+  t.mock.method(T.TextureLoader.prototype, "load", (url) => {
+    assert.ok(readFileSync("public" + url).length);
+    return new T.Texture();
+  });
+  const ground = surface();
+  const camera = new T.PerspectiveCamera();
+  for (const [, id, name] of options) {
+    assert.equal(names[Number(id)], name);
+    ground.update(Number(id), camera, camera.position);
+    assert.ok(ground.mesh.visible);
+    assert.ok(ground.mesh.children[0].material.uniforms.mapData.value);
+    assert.ok(
+      ground.mesh.children.some(
+        (t) => t.position.x >= 12000 && t.position.z === 0,
+      ),
+    );
+  }
+  ground.update(3, camera, camera.position, 0);
+  assert.equal(ground.mesh.visible, false);
 });

@@ -46,3 +46,29 @@ density=clamp((density+.1)*.42)
 shadow=clamp(.62+2.4*(density-np.roll(density,(3,-5),axis=(0,1))))
 sky=np.stack([density,shadow,clamp(.5+noise(50)*.2)],axis=-1)
 Image.fromarray(np.uint8(sky*255)).save('public/cirrus.png')
+
+# Coastal shelves, volcanic calderas and deeply cut ocean islands.
+rng = np.random.default_rng(850)
+for name in ["aster","tide","rift"]:
+    u=x+.025*noise(6)+.003*noise(51)
+    v=z+.025*noise(5)+.003*noise(49)
+    ridge=sum((1-abs(noise(5*2**j,u,v)))*.52**j for j in range(8))
+    mass=noise(4,u,v)
+    if name=="rift":
+        h=72+38*mass+27*ridge
+        for a,b,r in [(.33,.5,.22),(.71,.27,.19),(.69,.84,.12)]:
+            d=np.hypot((u-a+.5)%1-.5,(v-b+.5)%1-.5)/r
+            h+=np.maximum(0,1.25-d)**2*(454+ridge*86)-660*np.exp(-(d/.23)**2)
+    elif name=="tide":
+        h=64+np.maximum(0,mass+ridge*.52-.45)**1.45*166+14*ridge
+    else:
+        h=87+mass*59+ridge*76+23*noise(9,u,v)
+    h=np.clip(h,0,750)
+    dz,dx=np.gradient(h,4)
+    light=clamp((.52-.42*dx+dz)/np.sqrt(1+dx*dx+dz*dz))
+    shadow=np.zeros_like(h)
+    for d in range(1,168,2):
+        shadow=np.maximum(shadow,np.roll(h,(d,-round(d*.42)),axis=(0,1))-h-2.08*d)
+    direct=light*np.exp(-gaussian_filter(shadow,.95,mode="wrap")*.18)
+    data=np.stack([h/765,direct,clamp(np.hypot(dx,dz)*.72+noise(220)*.06)],axis=-1)
+    Image.fromarray(np.uint8(data*255)).save(f"public/{name}.png")

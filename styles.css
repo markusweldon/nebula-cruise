@@ -438,7 +438,7 @@ body {
   inset: 0;
   background:
     linear-gradient(90deg, #02040a77, #02040a55 34%, transparent 53%),
-    url("/kestrel.webp") 50% 48%/100% auto no-repeat;
+    url("/vesper.webp") 50% 48%/100% auto no-repeat;
   mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent);
 }
 .menu main {
@@ -618,7 +618,7 @@ body:not(.menu) #setup,
 }
 #fleet {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 7px;
   margin-bottom: 10px;
 }
@@ -702,5 +702,44 @@ body:not(.menu) #setup,
   }
   .menu .actions button {
     height: 38px;
+  }
+}
+#telemetry {
+  display: none;
+}
+.playing:not(.clean) #telemetry {
+  position: absolute;
+  left: 4vw;
+  top: calc(5vh + 51px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#altitude {
+  font-size: 10px;
+  height: 34px;
+  letter-spacing: 1px;
+  padding: 0 12px;
+  background: #031022cc;
+  border-color: #93e6ff6e;
+}
+#altitude:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#fps {
+  font: 600 11px monospace;
+  letter-spacing: 0.6px;
+  color: #9ceaff;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 5px #000;
+}
+@media (pointer: coarse) and (max-width: 600px) {
+  .playing:not(.clean) #telemetry {
+    top: calc(5vh + 49px);
+    gap: 4px;
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

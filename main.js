@@ -9,7 +9,7 @@ let cockpit = false,
   view = 0,
   cruise = true,
   clean = false,
-  craft = "Kestrel",
+  craft = "Vesper",
   labelTimer;
 
 import * as T from "three";
@@ -26,10 +26,10 @@ const renderer = new T.WebGLRenderer({
   preserveDrawingBuffer: true,
 });
 const scene = new T.Scene(),
-  camera = new T.PerspectiveCamera(55, 1, 0.1, 10000),
+  camera = new T.PerspectiveCamera(55, 1, 0.1, 30000),
   ship = new T.Group(),
   skybox = sky();
-let model = fighter();
+let model = fighter(craft);
 const fleet = new Map([[craft, model]]);
 ship.add(model);
 const trails = starTrails();
@@ -47,7 +47,25 @@ let descent = 0,
   target = 0,
   altitude = 0;
 const jumpTime = 3;
-const altitudeAt = (p) => ground.height(sector, p.x, p.z);
+// Aster's carrier and asteroids are centered on its orbital launch point.
+const datum = () => (sector === 0 ? -5200 : 0);
+const altitudeAt = (p) => datum() + ground.height(sector, p.x, p.z);
+let assist = null,
+  orbitTime = 0;
+function changeAltitude() {
+  if (state !== "playing" || warp || descent || !ground.ready(sector)) return;
+  if (assist) {
+    assist = null;
+    return;
+  }
+  const rising = pos.y - datum() < 3500;
+  const heading = forward().setY(0);
+  if (heading.lengthSq() < 0.001) heading.set(0, 0, -1);
+  heading.normalize();
+  assist = { rising, heading, initial: rot.clone(), start: pos.y, t: 0 };
+  aim.set(0, 0);
+}
+$("altitude").onclick = changeAltitude;
 
 const light = new T.DirectionalLight(0xffe1c6, 4.6);
 light.castShadow = true;
@@ -156,7 +174,13 @@ let enemies = [],
   warp = 0,
   damage = 0,
   elapsed = 0;
-const names = ["Aster Prime", "Ember Reach", "Vega Drift"],
+const names = [
+    "Aster Prime",
+    "Ember Reach",
+    "Vega Drift",
+    "Azure Shoals",
+    "Cinder Rift",
+  ],
   pos = new V(),
   rot = new T.Quaternion(),
   keys = new Set(),
@@ -215,9 +239,10 @@ function enterSector() {
   rot.identity();
   steeringInput = pitchInput = lift = 0;
   timer = 3;
+  assist = null;
   descent = sector ? 1 : 0;
   rocks.visible = dust.visible = !sector;
-  light.color.set([0xffe1c6, 0xffc68e, 0xeaf7ff][sector]);
+  light.color.set([0xffe1c6, 0xffc68e, 0xeaf7ff, 0xffecd0, 0xff9764][sector]);
   keyVector.set(6, sector ? 4 : 5, sector ? -9 : -4).setLength(24);
 
   pos.y = sector ? 3100 : 0;
@@ -226,7 +251,7 @@ function enterSector() {
     throttle = 115;
     altitude = 3100;
   }
-  $("route").textContent = "Jump · " + names[(sector + 1) % 3];
+  $("route").textContent = "Jump · " + names[(sector + 1) % names.length];
   skybox.material.uniforms.sector.value = sector;
   $("sector").textContent = names[sector];
   $("number").textContent = "Sector 0" + (sector + 1);
@@ -308,7 +333,8 @@ function start() {
 }
 function jump() {
   if (!warp && state === "playing") {
-    target = (sector + 1) % 3;
+    target = (sector + 1) % names.length;
+    assist = null;
     warp = jumpTime;
     descent = 0;
     aim.set(0, 0);
@@ -363,6 +389,7 @@ function chooseView(index, announce = true) {
 $("camera").onclick = () => chooseView((view + 1) % views.length);
 window.onkeydown = (e) => {
   if (state === "playing" && !e.repeat) {
+    if (e.code === "KeyO") changeAltitude();
     if (e.code === "KeyC") $("camera").click();
     if (/^Digit[1-6]$/.test(e.code)) chooseView(Number(e.code.slice(-1)) - 1);
     if (e.code === "KeyH") setClean(!clean);
@@ -476,7 +503,8 @@ function clearance(p, dir, velocity) {
     const distance = i * Math.max(4, velocity * 0.045);
     minimum = Math.max(
       minimum,
-      ground.height(sector, p.x + dir.x * distance, p.z + dir.z * distance) +
+      datum() +
+        ground.height(sector, p.x + dir.x * distance, p.z + dir.z * distance) +
         26 -
         distance * 0.21,
     );
@@ -484,10 +512,12 @@ function clearance(p, dir, velocity) {
   return minimum;
 }
 function update(dt) {
+  orbitTime += dt;
   kick = Math.max(0, kick - dt * 13);
   const boosting = !!(
     !warp &&
     !descent &&
+    !assist &&
     (held("ShiftLeft") || held("ShiftRight"))
   );
   audio.boost(boosting);
@@ -524,6 +554,35 @@ function update(dt) {
       for (const e of enemies) e.position.add(pos);
       aim.set(0, 0);
       timer = 2;
+    }
+    return;
+  }
+  if (assist) {
+    const a = assist;
+    a.t = Math.min(1, a.t + dt / 7);
+    const ease = T.MathUtils.smoothstep(a.t, 0, 1);
+    const pitch = (a.rising ? 0.53 : -0.47) * Math.sin(Math.PI * a.t);
+    rot
+      .copy(a.initial)
+      .slerp(
+        new T.Quaternion().setFromEuler(
+          new T.Euler(pitch, Math.atan2(-a.heading.x, -a.heading.z), 0, "YXZ"),
+        ),
+        Math.min(1, a.t * 6),
+      );
+    speed = T.MathUtils.damp(speed, 224, 3, dt);
+    pos.addScaledVector(a.heading, speed * dt);
+    const safe = clearance(pos, a.heading, speed);
+    pos.y = Math.max(
+      safe,
+      T.MathUtils.lerp(a.start, datum() + (a.rising ? 5200 : 195), ease),
+    );
+    altitude = pos.y - altitudeAt(pos);
+    model.rotation.z *= Math.exp(-5 * dt);
+    audio.setSpeed(24);
+    if (a.t === 1) {
+      assist = null;
+      aim.set(0, 0);
     }
     return;
   }
@@ -567,19 +626,18 @@ function update(dt) {
   );
   audio.setSpeed(1 + speed * 0.1);
   pos.addScaledVector(forward(), speed * dt);
-  if (sector) {
+  if (ground.ready(sector)) {
     const floor = altitudeAt(pos);
     const travel = forward();
     const safe = clearance(pos, travel, speed);
-    pos.y = clamp(
+    pos.y = Math.max(
       T.MathUtils.damp(pos.y, Math.max(pos.y, safe), 9, dt),
       floor + 15,
-      2350,
     );
     altitude = pos.y - floor;
-    const limit = travel.y < 0 ? altitude : 2350 - pos.y;
+    const limit = travel.y < 0 ? altitude : Infinity;
     if (limit < 64) {
-      // Ease the nose level near the ground or ceiling without snapping pitch.
+      // Ease the nose level near the ground without snapping pitch.
       const level = travel.clone().setY(0);
       if (level.lengthSq() < 0.0001)
         level.set(0, 1, 0).applyQuaternion(rot).setY(0);
@@ -656,7 +714,7 @@ function update(dt) {
       e.lookAt(e.position.clone().add(velocity));
       e.rotateZ(-0.52 + 0.32 * Math.sin(data.pass * 3));
       e.position.addScaledVector(velocity, dt);
-      if (sector)
+      if (ground.ready(sector))
         e.position.y = Math.max(altitudeAt(e.position) + 24, e.position.y);
       if (distance < 60 && !data.flyby) {
         data.flyby = true;
@@ -673,7 +731,7 @@ function update(dt) {
     e.position.x += dt * 13 * Math.sin(elapsed + data.phase);
     e.position.y += dt * 9 * Math.cos(elapsed + data.phase);
     if (distance > 1100) e.position.copy(pos).addScaledVector(forward(), 600);
-    if (sector)
+    if (ground.ready(sector))
       e.position.y = Math.max(altitudeAt(e.position) + 24, e.position.y);
     if ((data.fire -= dt) < 0 && distance < 460) {
       audio.enemy(pan(e.position), distance);
@@ -691,7 +749,7 @@ function update(dt) {
     const near = (p) =>
       segment.closestPointToPoint(p, true, closest).distanceTo(p);
     if (
-      (sector && o.position.y < altitudeAt(o.position)) ||
+      (ground.ready(sector) && o.position.y < altitudeAt(o.position)) ||
       obstacles.some((s) => near(s.center) < s.radius - 2)
     ) {
       field.remove(o);
@@ -804,7 +862,8 @@ function hud() {
       0,
       cy - 20,
     );
-  if (sector && !warp) ctx.fillText(Math.round(altitude) + " M AGL", 0, -42);
+  if (ground.ready(sector) && !warp)
+    ctx.fillText(Math.round(altitude) + " M AGL", 0, -42);
   if (timer > 0 || warp || descent)
     ctx.fillText(
       (warp && target && !ground.ready(target)) ||
@@ -847,7 +906,9 @@ function hud() {
   }
   ctx.restore();
 }
-let last = 0;
+let last = 0,
+  frames = 0,
+  sampleStart = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
@@ -858,7 +919,30 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
-  if (state === "playing") update(dt);
+  if (state === "playing") {
+    if (!sampleStart) sampleStart = now;
+    frames++;
+    if (now - sampleStart >= 600) {
+      $("fps").textContent =
+        Math.round((frames * 1000) / (now - sampleStart)) + " FPS";
+      sampleStart = now;
+      frames = 0;
+    }
+    update(dt);
+  } else {
+    sampleStart = frames = 0;
+  }
+  const elevation = pos.y - datum();
+  $("altitude").disabled = !!(warp || descent || !ground.ready(sector));
+  const action = assist
+    ? assist.rising
+      ? "Climbing · Cancel"
+      : "Descending · Cancel"
+    : elevation >= 3500
+      ? "Re-enter"
+      : "To orbit";
+  if ($("altitude").textContent !== action) $("altitude").textContent = action;
+
   const progress = warp / jumpTime;
   $("route").disabled = !!warp;
   const tunnel = T.MathUtils.smoothstep(
@@ -881,10 +965,13 @@ function frame(now) {
   const reveal = descent * T.MathUtils.smoothstep(1 - progress, 0.51, 1);
   const arc = T.MathUtils.smoothstep(reveal, 0.06, 1);
   ship.visible = !cockpit;
-  skybox.material.uniforms.offset.value = -0.45;
+  skybox.material.uniforms.alt.value = elevation;
+  skybox.material.uniforms.orbitTime.value = orbitTime;
   light.target.position.copy(pos);
   light.position.copy(pos).add(keyVector);
-  const z = (mobile ? (23 * h) / w : 25) * (craft === "Manta" ? 1.18 : 1);
+  const z =
+    (mobile ? (23 * h) / w : 25) *
+    (craft === "Vesper" || craft === "Manta" ? 1.18 : 1);
   const offset = new V(-0.78 * arc, 0.246 + 0.18 * arc, 1).normalize();
   const range = T.MathUtils.lerp(z, Math.max(15.4, (18.2 * h) / w), arc);
   camera.position
@@ -892,7 +979,7 @@ function frame(now) {
     .multiplyScalar(cockpit ? 0 : range)
     .applyQuaternion(rot)
     .add(pos);
-  if (sector && !warp)
+  if (ground.ready(sector) && !warp)
     camera.position.y = Math.max(
       camera.position.y,
       altitudeAt(camera.position) + 5,
@@ -939,10 +1026,19 @@ function frame(now) {
   uniforms.descent.value = descent;
   uniforms.sector.value = sector;
   field.visible = !descent && tunnel < 0.2;
-  ground.update(descent < 0.71 && tunnel < 0.2 ? sector : 0, camera, pos);
+  ground.update(
+    tunnel < 0.2 ? sector : null,
+    camera,
+    pos,
+    1 - T.MathUtils.smoothstep(elevation, 1500, 3050),
+    orbitTime,
+  );
+  dust.visible = elevation > 3100;
   rim.intensity = 0.84 + tunnel * 1.9 + burn * 1.5 + 6 * (punch + exit);
   light.intensity = (sector === 1 ? 6.6 : 5.1) * (1 - tunnel * 0.92);
-  rim.color.set([0x8cbcfa, 0xffc09b, 0xa3d7ff][sector]).lerp(jumpBlue, tunnel);
+  rim.color
+    .set([0x8cbcfa, 0xffc09b, 0xa3d7ff, 0x67e6ff, 0xad89ff][sector])
+    .lerp(jumpBlue, tunnel);
 
   camera.fov =
     55 +
@@ -961,8 +1057,8 @@ function frame(now) {
       pos,
       rot,
       speed,
-      craft === "Manta" ? 1.23 : 1,
-      (p) => (sector ? altitudeAt(p) : -Infinity),
+      craft === "Vesper" || craft === "Manta" ? 1.23 : 1,
+      (p) => altitudeAt(p),
     );
     trails.visible = false;
   }
@@ -1061,7 +1157,9 @@ function frame(now) {
             "   /   " +
             Math.round(speed) +
             " M/S" +
-            (sector ? "   /   " + Math.round(altitude) + " M AGL" : ""),
+            (elevation >= 3500
+              ? "   /   ORBIT"
+              : "   /   " + Math.round(altitude) + " M AGL"),
           w / 2,
           h - 19,
         );

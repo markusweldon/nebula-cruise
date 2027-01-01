@@ -26,6 +26,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
     page.on('pageerror', lambda error:print(error))
     page.on('console', lambda msg: print(msg.text) if msg.type=='error' else None)
     page.goto(os.getenv("GAME_URL", "http://localhost:4173"), wait_until="networkidle")
+    # The deterministic frame clock is not a performance measurement.
+    page.add_style_tag(content="#fps {visibility:hidden}")
     page.evaluate("document.fonts.ready")
     page.evaluate("step()")
     page.screenshot(path="images/hangar.jpg", quality=94)
@@ -62,6 +64,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
         page.evaluate("document.querySelector('#launch').click()")
         assert page.locator("body.cruise").count()
         page.keyboard.press("h")
+    cruise("Kestrel",1)
+    advance(9)
+    page.screenshot(path="images/kestrel.jpg",quality=93)
     cruise("Manta",0)
     page.keyboard.press("3")
     advance(3)
@@ -90,6 +95,23 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
     page.keyboard.press("3")
     advance(12)
     page.screenshot(path="images/glacier.jpg",quality=93)
+    page.keyboard.press("j")
+    advance(192)
+    assert page.inner_text("#sector").lower()=="azure shoals"
+    cruise("Vesper",3)
+    advance(130)
+    page.screenshot(path="images/azure.jpg",quality=93)
+    page.keyboard.press("o")
+    advance(146)
+    assert page.text_content("#altitude")=="Re-enter"
+    page.screenshot(path="images/orbit.jpg",quality=93)
+    page.keyboard.press("o")
+    advance(146)
+    assert page.text_content("#altitude")=="To orbit"
+    page.keyboard.press("j")
+    advance(190)
+    assert page.inner_text("#sector").lower()=="cinder rift"
+    page.screenshot(path="images/cinder.jpg",quality=93)
     page.keyboard.press("j")
     advance(66)
     assert page.inner_text("#sector").lower()=="aster prime"

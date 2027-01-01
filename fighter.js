@@ -2,15 +2,22 @@ import { hullMaterial } from "./hull.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 export function fighter(type = "Kestrel") {
-  const manta = type === "Manta",
+  const vesper = type === "Vesper",
+    manta = type === "Manta",
     comet = type === "Comet";
 
   const group = new T.Group(),
     parts = [];
-  const white = manta ? 0xe7eeee : comet ? 0xc62431 : 0x627185,
+  const white = vesper
+      ? 0x435473
+      : manta
+        ? 0xe7eeee
+        : comet
+          ? 0xc62431
+          : 0x627185,
     gray = 0x323947,
     black = 0x202834,
-    orange = manta ? 0x00d3c8 : comet ? 0xffcf7e : 0xff772c;
+    orange = vesper ? 0xffc973 : manta ? 0x00d3c8 : comet ? 0xffcf7e : 0xff772c;
   function part(g, color, x = 0, y = 0, z = 0, rx = 0, rz = 0) {
     g.rotateZ(rz).rotateX(rx).translate(x, y, z);
     if (g.index) g = g.toNonIndexed();
@@ -73,7 +80,7 @@ export function fighter(type = "Kestrel") {
     } else part(g, c);
   }
   loft(white, [
-    [manta ? -5.5 : comet ? -10.3 : -8.6, 0.04, 0.03, -0.12],
+    [vesper ? -4.85 : manta ? -5.5 : comet ? -10.3 : -8.6, 0.04, 0.03, -0.12],
     [-4.6, 0.46, 0.26, -0.08],
     [-1, 0.86, 0.51, 0],
     [1, 1, 0.56, 0],
@@ -112,37 +119,118 @@ export function fighter(type = "Kestrel") {
       if (s < 0) g.rotateY(Math.PI).scale(1, 1, -1);
       part(g, c, 0, y, 0);
     };
-    wing(0.55, 0, -2.55, 5.25, 3.68, 5.1, gray);
-    wing(0.8, 0.065, -2.1, 5.2, 3.8, 4.26, white);
-    wing(1.3, 0.13, -1.35, 3.1, 2.35, 3.14, gray);
-    wing(1.42, 0.17, -1.04, 2.35, 1.8, 2.62, white);
-    // Paint follows the taper of the main wing.
-    for (const [start, end] of [
-      [0.56, 0.69],
-      [0.715, 0.75],
-    ]) {
-      const edge = (f) => 1 - 0.71 * f;
-      const w = 5.2 * (end - start);
-      const h = 4.26 * edge(start);
-      const patch = new T.Shape();
-      patch.moveTo(0, 0);
-      patch.lineTo(w, 3.8 * (end - start));
-      patch.lineTo(w, 3.8 * (end - start) + 4.26 * edge(end));
-      patch.lineTo(0, h);
-      patch.closePath();
-      const paint = new T.ShapeGeometry(patch).rotateX(Math.PI / 2);
-      part(
-        paint.scale(s, 1, 1),
-        orange,
-        s * (0.8 + start * 5.2),
-        0.116,
-        -2.1 + start * 3.8,
-      );
-    }
-    for (let i = 0; i < 6; i++) {
-      const a = 2.38 + i * 0.48;
-      box(black, s * a, -0.02, 2.62 + i * 0.038, 0.455, 0.16, 0.28);
-      box(gray, s * a, 0.07, 2.62 + i * 0.038, 0.422, 0.034, 0.22);
+    if (vesper) {
+      // A reverse-swept crescent built from individually tapered spars.
+      const gold = 0xe4a250,
+        pearl = 0xd7dee7;
+      for (const [w, y, c] of [
+        [1, 0, gray],
+        [0.94, 0.19, white],
+        [0.83, 0.36, pearl],
+      ]) {
+        loft(c, [
+          [-7.65, 0.024, 0.018, y + 0.76, s * 7.65],
+          [-5.1, 0.49 * w, 0.19 * w, y + 0.49, s * 7.85],
+          [-2.7, 1.18 * w, 0.35 * w, y + 0.26, s * 7.34],
+          [0.15, 2.38 * w, 0.48 * w, y, s * 5.78],
+          [1.62, 2.59 * w, 0.41 * w, y - 0.075, s * 4.34],
+          [2.73, 1.82 * w, 0.31 * w, y - 0.09, s * 3.38],
+          [3.71, 0.05, 0.03, y - 0.08, s * 2.42],
+        ]);
+      }
+      loft(gold, [
+        [-7.71, 0.012, 0.01, 1.12, s * 7.65],
+        [-5.1, 0.17, 0.05, 1.05, s * 7.85],
+        [-2.7, 0.25, 0.042, 0.97, s * 7.42],
+        [0.15, 0.44, 0.02, 0.855, s * 6.43],
+        [2.74, 0.026, 0.01, 0.48, s * 4.67],
+      ]);
+      // Ribbed wing roots, dorsal glass and split vertical stabilizers.
+      loft(white, [
+        [-4, 0.03, 0.02, 0.12, s * 0.68],
+        [-1.24, 1.4, 0.54, 0.1, s * 1.79],
+        [1.22, 2.3, 0.52, 0.16, s * 2.52],
+        [2.12, 1.59, 0.27, 0.09, s * 2.98],
+        [2.23, 0, 0, 0, s * 2.98],
+      ]);
+      loft(null, [
+        [-3.46, 0.02, 0.02, 0.33, s * 0.78],
+        [-0.6, 0.37, 0.28, 0.57, s * 1.09],
+        [0.48, 0.02, 0.02, 0.61, s * 1.3],
+      ]);
+      for (let j = 0; j < 12; j++) {
+        const a = j * 0.11;
+        box(
+          gray,
+          s * (4.64 - a),
+          0.73,
+          0.46 + a,
+          0.063,
+          0.095,
+          1.14,
+          -s * 0.14,
+        );
+      }
+      for (const v of [-1, 1]) {
+        loft(v > 0 ? gray : white, [
+          [-1, 0.06, 0.02, 0.31 * v, s * 2.32],
+          [0.5, 0.17, 0.41, 0.63 * v, s * 2.37],
+          [2.8, 0.115, 0.66, 1.64 * v, s * 2.73],
+          [4.14, 0.015, 0.03, 2.49 * v, s * 3.01],
+        ]);
+        loft(gold, [
+          [0.9, 0.09, 0.02, v * 1.27, s * 2.46],
+          [2.8, 0.12, 0.045, v * 2.28, s * 2.74],
+          [4.2, 0.013, 0.01, v * 2.53, s * 3.01],
+        ]);
+      }
+      for (let j = 0; j < 13; j++) {
+        const t = j / 13;
+        const node = new T.Mesh(
+          new T.BoxGeometry(0.28, 0.07, 0.13),
+          new T.MeshBasicMaterial({ color: 0x74eeff }),
+        );
+        node.position.set(
+          s * (3.12 + t * 3.63),
+          0.025,
+          3.5 - 1.86 * t - 0.95 * t * t,
+        );
+        node.rotation.y = s * (0.51 + t * 0.33);
+        group.add(node);
+      }
+    } else {
+      wing(0.55, 0, -2.55, 5.25, 3.68, 5.1, gray);
+      wing(0.8, 0.065, -2.1, 5.2, 3.8, 4.26, white);
+      wing(1.3, 0.13, -1.35, 3.1, 2.35, 3.14, gray);
+      wing(1.42, 0.17, -1.04, 2.35, 1.8, 2.62, white);
+      // Paint follows the taper of the main wing.
+      for (const [start, end] of [
+        [0.56, 0.69],
+        [0.715, 0.75],
+      ]) {
+        const edge = (f) => 1 - 0.71 * f;
+        const w = 5.2 * (end - start);
+        const h = 4.26 * edge(start);
+        const patch = new T.Shape();
+        patch.moveTo(0, 0);
+        patch.lineTo(w, 3.8 * (end - start));
+        patch.lineTo(w, 3.8 * (end - start) + 4.26 * edge(end));
+        patch.lineTo(0, h);
+        patch.closePath();
+        const paint = new T.ShapeGeometry(patch).rotateX(Math.PI / 2);
+        part(
+          paint.scale(s, 1, 1),
+          orange,
+          s * (0.8 + start * 5.2),
+          0.116,
+          -2.1 + start * 3.8,
+        );
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = 2.38 + i * 0.48;
+        box(black, s * a, -0.02, 2.62 + i * 0.038, 0.455, 0.16, 0.28);
+        box(gray, s * a, 0.07, 2.62 + i * 0.038, 0.422, 0.034, 0.22);
+      }
     }
     const x = s * 1.48;
     tube(black, x, 0, 1, 0.66, 4, 0.56);
@@ -314,7 +402,7 @@ export function fighter(type = "Kestrel") {
       }
       for (let j = 0; j < 9; j++)
         tube(j % 2 ? gray : orange, s * 3.15, 0, 1.26 + j * 0.14, 0.45, 0.11);
-    } else {
+    } else if (!vesper) {
       // Kestrel's split prow runs into two canted, copper-tipped stabilizers.
       const copper = 0xff8d38;
       loft(white, [
@@ -422,6 +510,45 @@ export function fighter(type = "Kestrel") {
       strip.position.set(s * a, b, z);
       strip.rotation.y = -s * 0.15;
       group.add(strip);
+    }
+    // Layered nacelle collars and heat louvers catch the light in chase view.
+    for (let j = 0; j < 4; j++) {
+      tube(j === 0 ? orange : black, x, 0, -0.93 + j * 0.11, 0.736, 0.058);
+      tube(
+        j === 3 ? orange : gray,
+        5.65 * s,
+        0.08,
+        2.36 + j * 0.12,
+        0.415,
+        0.052,
+      );
+    }
+    if (manta) {
+      loft(gray, [
+        [-2.8, 0.02, 0.01, 0.51, s * 3.5],
+        [0.1, 0.52, 0.22, 0.67, s * 4.4],
+        [2.21, 0.49, 0.21, 0.69, s * 4.74],
+        [3.96, 0.03, 0.01, 0.93, s * 5.02],
+      ]);
+      for (let j = 0; j < 7; j++)
+        box(
+          black,
+          s * (4.43 + j * 0.047),
+          0.886,
+          0.37 + j * 0.21,
+          0.55,
+          0.051,
+          0.082,
+        );
+    }
+    if (comet) {
+      wing(0.75, -0.29, -3.12, 5.14, 4.69, 4.23, white);
+      loft(orange, [
+        [-8, 0.01, 0.02, -0.15, s * 2.98],
+        [-4.4, 0.08, 0.02, 0.23, s * 3.03],
+        [-1, 0.19, 0.02, 0.51, s * 3.16],
+        [0.4, 0.02, 0.01, 0.47, s * 3.17],
+      ]);
     }
     const m = 5.65 * s;
     loft(gray, [
